@@ -57,9 +57,22 @@
   #spec th,#spec td{border:1px solid #d8dee6;padding:4px 6px;text-align:left}
   #spec th{background:#f3f6fa}
   #spec .bar{position:sticky;top:-14px;background:#fff;padding:6px 0;display:flex;gap:8px;z-index:1}
-  #asm{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.2);z-index:6;display:none;padding:8px 10px;align-items:center;gap:8px;width:min(520px,calc(100% - 16px))}
-  #asm input{flex:1}
-  #asm .t{font-size:12px;min-width:90px;text-align:center}
+  #asm{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;background:rgba(30,32,36,.94);color:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.3);z-index:6;display:none;padding:8px 10px;align-items:center;gap:8px;flex-wrap:wrap;width:min(560px,calc(100% - 16px))}
+  #asm input{flex:1;min-width:120px;accent-color:#ff8a1f}
+  #asm .t{font-size:12px;min-width:70px;text-align:center}
+  #asm select{max-width:150px;border-radius:8px;border:0;padding:6px;font-size:13px}
+  #asm .ib{background:#3a3d44;color:#fff} #asm #asPlay{background:#ff8a1f}
+  #asmP{position:fixed;left:8px;top:56px;width:min(300px,calc(100% - 16px));background:rgba(30,32,36,.93);color:#fff;border-radius:14px;padding:12px;z-index:6;display:none;max-height:calc(100% - 140px);overflow:auto;font-size:13px;line-height:1.4}
+  #asmP .h1{font-size:11px;letter-spacing:.08em;color:#aab;text-transform:uppercase}
+  #asmP .h2{font-size:19px;font-weight:800;color:#ff9d3c;margin:2px 0 8px}
+  #asmP .cn{display:flex;gap:6px;margin-bottom:8px} #asmP .cn div{flex:1;background:#3a3d44;border-radius:9px;padding:5px 7px;font-size:10px;color:#aab;text-transform:uppercase}
+  #asmP .cn b{display:block;font-size:16px;color:#fff;text-transform:none} #asmP .cn b i{font-style:normal;color:#ff9d3c}
+  #asmP .st{background:#3a3d44;border-radius:9px;padding:8px;margin-bottom:8px} #asmP .st .k{font-size:10.5px;color:#ff9d3c;font-weight:700;text-transform:uppercase;margin-bottom:3px}
+  #asmP .st em{font-style:normal;color:#ff9d3c;font-weight:700}
+  #asmP .ch{display:inline-flex;align-items:center;gap:5px;background:#3a3d44;border-radius:8px;padding:4px 8px;margin:0 5px 5px 0;font-size:12px} #asmP .ch b{color:#fff}
+  #asmP .tl{background:#4a3a22}
+  #asmP.min .body{display:none}
+  .albl{position:fixed;background:#1f2937;color:#fff;font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid #ff8a1f;transform:translate(-50%,-140%);pointer-events:none;z-index:3;white-space:nowrap;display:none}
   #rulerTip{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#1f2937;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;z-index:6;display:none}
   .lbl{position:fixed;background:#1f2937;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;white-space:nowrap}
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;z-index:1}
@@ -72,7 +85,7 @@
   #scan .frame{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
   #scan .msg{position:absolute;left:0;right:0;top:18px;text-align:center;color:#fff;font-size:15px;padding:0 10px}
   #scan .x{position:absolute;right:14px;bottom:18px;border:0;border-radius:24px;padding:12px 18px;font-size:15px}
-  @media print{#v,#top,#card,#panel,#menu,#scanBtn,#asm,.bar{display:none!important} #spec{position:static;display:block!important;overflow:visible}}
+  @media print{#v,#top,#card,#panel,#menu,#scanBtn,#asm,#asmP,.bar{display:none!important} #spec{position:static;display:block!important;overflow:visible}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -99,7 +112,8 @@
   <div class="tb"><button id="aHol" title="Prisadka (teshiklar)">◎<span class="bd" id="hCnt">0</span></button><button id="aIso" title="Alohida">⬚</button><button id="aZoom" title="Yaqinlashtir">⊕</button><button id="aFas" title="Fasadlarni yashirish">Ф</button><button id="aDone" title="Kesildi">✓</button></div>
   <div class="det"><div class="n" id="cn"></div><table id="ct"></table></div></div>
 <div id="spec"></div>
-<div id="asm"><button class="ib" id="asP">◀</button><button class="ib" id="asPlay">▶</button><button class="ib" id="asN">▶|</button><input type="range" id="asR" min="0" value="0"><span class="t" id="asT"></span><button class="ib" id="asX">✕</button></div>
+<div id="asm"><select id="asC" title="Korpus"></select><button class="ib" id="asP">◀</button><button class="ib" id="asPlay">▶</button><button class="ib" id="asN">▶|</button><input type="range" id="asR" min="0" value="0"><span class="t" id="asT"></span><button class="ib" id="asX">✕</button></div>
+<div id="asmP"></div><div class="albl" id="albl"></div>
 <div id="rulerTip">Chizg'ich: 1-nuqtani bosing</div>
 <div id="err"></div>
 <div id="help"><div><b>Yo'riqnoma</b><br>
@@ -175,6 +189,9 @@ const W=$('v'), R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Mat
 const S=new THREE.Scene(); S.background=new THREE.Color(0xe9eef3);
 const C=new THREE.PerspectiveCamera(40,1,10,100000), O=new OrbitControls(C,R.domElement); O.enableDamping=true;
 S.add(new THREE.HemisphereLight(0xffffff,0x8899aa,1.1)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(3000,5000,4000); S.add(dl);
+R.shadowMap.enabled=true; dl.castShadow=true; dl.shadow.mapSize.set(2048,2048); Object.assign(dl.shadow.camera,{left:-2500,right:2500,top:2500,bottom:-2500,near:10,far:20000});
+const root=new THREE.Group(); S.add(root);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshStandardMaterial({color:0xefe6d6,roughness:1})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; floor.visible=false; S.add(floor);
 const isF=p=>/fasad/i.test(p.nom), isH=p=>/ХДФ|HDF/.test(p.mat||'');
 const PAL=[0xd9c7a7,0x9fb7c9,0xc9a9a6,0xa8c3a0,0xbdb2d6,0xd6c58f];
 const matCol=m=>{m=(m||'').toLowerCase(); if(/хдф|hdf/.test(m))return 0xc9b38a; if(/бел|oq |white|belyy/.test(m))return 0xf1f1ef; if(/черн|qora|black/.test(m))return 0x3a3a3a;
@@ -185,7 +202,7 @@ for(const p of M.parts){const [x0,x1,y0,y1,z0,z1]=p.box;
   const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), m=new THREE.MeshStandardMaterial({color:col(p),roughness:.7,transparent:true,opacity:1});
   const o=new THREE.Mesh(g,m); o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); o.userData=p;
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x8a8f96,transparent:true,opacity:1})); o.add(e); p.edge=e;
-  S.add(o); meshes.push(o); bb.expandByObject(o);}
+  o.castShadow=true; o.userData.base=o.position.clone(); root.add(o); meshes.push(o); bb.expandByObject(o);}
 const ctr=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3()).length();
 function home(){O.target.copy(ctr); C.position.set(ctr.x+sz*.35,ctr.y+sz*.45,ctr.z+sz*.8)} home();
 // teshik/furnitura nuqtalari
@@ -196,18 +213,15 @@ if(!ALL.some(p=>p.holes&&p.holes.length)){$('mHoles').disabled=true;$('mHoles').
 let xray=false, iso=false, hideF=false, asmN=null;
 const CK='mb-chk-'+mid; let done=new Set(JSON.parse(localStorage.getItem(CK)||'[]'));
 const saveDone=()=>localStorage.setItem(CK,JSON.stringify([...done]));
-// 3D yig'ish tartibi: korpuslar chapdan o'ngga, ichida tag -> yon -> peregorodka -> planka -> polka -> orqa -> tortma -> fasad
-const rank=p=>{const r=[/Tag$/,/Yon/,/Peregorodka/,/Tepa planka/,/Polka/,/Orqa/,/Tortma (yon|old|tubi)/,/fasad/i].findIndex(x=>x.test(p.nom)); return r<0?5:r};
-const cabX={}; for(const o of meshes){const c=o.userData.cab||''; cabX[c]=Math.min(cabX[c]??1e9,o.userData.box[0])}
-const ORDER=[...meshes].sort((a,b)=>{const A=a.userData,B=b.userData; return (cabX[A.cab||'']-cabX[B.cab||''])||(A.cab||'').localeCompare(B.cab||'')||rank(A)-rank(B)||A.box[1]-B.box[1]||A.box[0]-B.box[0]});
+let A=null;   // 3D yig'ish holati
 function paint(){
+  if(A){asmPaint();return}
   for(const o of meshes){const p=o.userData, me=p.id===sel;
     let vis=true;
     if(hideF&&isF(p)&&!me) vis=false;
     if(iso&&sel&&!me) vis=false;
-    if(asmN!==null&&ORDER.indexOf(o)>=asmN) vis=false;
     o.visible=vis;
-    const ghost=(!!sel&&!me&&asmN===null)||(xray&&!me);
+    const ghost=(!!sel&&!me)||(xray&&!me);
     o.material.color.set(me?0xff8a1f:(done.has(p.id)?0x2f9d62:col(p)));
     o.material.opacity=ghost?0.0:(me&&sel&&!iso?0.55:1); o.material.depthWrite=!ghost;
     p.edge.material.color.set(me?0xd96b00:0x7a8390); p.edge.material.opacity=ghost?0.45:1;
@@ -226,7 +240,7 @@ function card(p){
   $('aIso').classList.toggle('on',iso); rows.push(['Prisadka',nh?nh+' ta teshik':"ma'lumot yo'q"]);
   $('ct').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
 }
-let holesOn=true; const selHoles=new THREE.Group(); selHoles.renderOrder=10; S.add(selHoles);
+let holesOn=true; const selHoles=new THREE.Group(); selHoles.renderOrder=10; root.add(selHoles);
 function drawHoles(){
   selHoles.clear(); if(!holesOn) return;
   const L0=xray?ALL.filter(p=>p.holes&&p.holes.length&&(!iso||p.id===sel)&&!(hideF&&isF(p)&&p.id!==sel)):ALL.filter(p=>p.id===sel&&p.holes);
@@ -318,19 +332,99 @@ function openSpec(){
     h+='<tr><td>'+i+'</td><td>'+ids.join(', ')+'</td><td>'+n+'</td><td>'+m+'</td><td>'+a+'</td><td>'+b+'</td><td>'+t+'</td><td>'+ids.length+'</td><td>'+kr+'</td><td>'+(ids.every(x=>done.has(x))?'✓':'')+'</td></tr>'}
   h+='</table>'; $('spec').innerHTML=h; $('spec').style.display='block'; $('spX').onclick=()=>$('spec').style.display='none';
 }
-// ---- 3D yig'ish
-let asmT=null;
-function asmSet(n){selHoles.clear();asmN=Math.max(0,Math.min(ORDER.length,n)); $('asR').value=asmN; const o=ORDER[asmN-1]; $('asT').textContent=asmN+'/'+ORDER.length+(o?' · '+o.userData.id:''); sel=o?o.userData.id:null; paint(); card(null)}
-function startAsm(){show(null);$('panel').style.display='none';$('asm').style.display='flex';$('asR').max=ORDER.length;asmSet(0)}
-$('asR').oninput=e=>asmSet(+e.target.value); $('asP').onclick=()=>asmSet(asmN-1); $('asN').onclick=()=>asmSet(asmN+1);
-$('asPlay').onclick=()=>{ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} if(asmN>=ORDER.length)asmSet(0);
-  $('asPlay').textContent='❚❚'; asmT=setInterval(()=>{asmSet(asmN+1); if(asmN>=ORDER.length){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'}},350)};
-$('asX').onclick=()=>{if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'} $('asm').style.display='none'; asmN=null; sel=null; paint()};
+// ---- 3D yig'ish: korpus bo'yicha, orqasi bilan polda yotib, bosqichma-bosqich
+const RK=[[/fasad|Фасад|Двер/i,8],[/Tortma|Ящик/i,7],[/Stoleshnitsa|Fartuk|Столешн|Фартук/i,9],[/Nojka|Цокол/i,1],[/^(Tag|Дно)/i,0],[/Yon \(chap\)|лев/i,1],[/^Yon|Бок/i,2],[/Peregorodka|Перегор|Стойк/i,3],[/planka|Планк|Царг/i,4],[/^Tepa|Крыш/i,4],[/polka|Полк/i,5],[/Orqa|Задн|ХДФ|HDF/i,6]];
+const rk=p=>{for(const [r,v] of RK) if(r.test(p.nom)) return v; return p.kind==='Vertikal'?3:p.kind==='Gorizontal'?5:6};
+const FUZ=[[/Петл/i,'Petlya'],[/Евро|Конфирм/i,'Evrovint'],[/Эксцентр/i,'Eksentrik'],[/Шток|Минификс/i,'Minifiks shtok'],[/Шкант/i,'Shkant'],[/Полкодерж/i,'Polka ushlagich'],[/Направля/i,"Yo'naltirgich"],[/Саморез/i,'Samorez'],[/Ручк/i,'Ruchka'],[/Гвозд/i,'Mix']];
+const fz=n=>{for(const [r,v] of FUZ) if(r.test(n)) return v; return (n||'Krepej').slice(0,28)};
+const TOOL={Evrovint:'Olti qirrali kalit',Eksentrik:'Otvertka',Samorez:'Shurupovyort',Petlya:'Shurupovyort',"Yo'naltirgich":'Shurupovyort',Ruchka:'Otvertka',Shkant:"Bolg'acha",Mix:"Bolg'acha"};
+const CABS=[...new Set(meshes.map(o=>o.userData.cab||'-'))].sort((a,b)=>Math.min(...meshes.filter(o=>(o.userData.cab||'-')===a).map(o=>o.userData.box[0]))-Math.min(...meshes.filter(o=>(o.userData.cab||'-')===b).map(o=>o.userData.box[0])));
+$('asC').innerHTML=CABS.map((c,i)=>'<option value="'+i+'">'+c+'</option>').join('');
+let asmT=null, anim=null;
+function buildAsm(cab){
+  const list=meshes.filter(o=>(o.userData.cab||'-')===cab).sort((a,b)=>{const P=a.userData,Q=b.userData; return rk(P)-rk(Q)||P.box[0]-Q.box[0]||P.box[2]-Q.box[2]||P.box[4]-Q.box[4]});
+  const idx={}; list.forEach((o,i)=>idx[o.userData.id]=i);
+  const per=list.map(()=>({})), tot={};
+  for(const f of (M.fi||[])){const ii=f.p.map(id=>idx[id]).filter(v=>v!==undefined); if(!ii.length) continue;
+    const st=Math.max(...ii), n=fz(M.fn[f.n]); per[st][n]=(per[st][n]||0)+1; tot[n]=(tot[n]||0)+1}
+  const b=new THREE.Box3(); for(const o of list){const x=o.userData.box; b.expandByPoint(new THREE.Vector3(x[0],x[2],x[4])); b.expandByPoint(new THREE.Vector3(x[1],x[3],x[5]))}
+  return {cab,list,per,tot,b,c:b.getCenter(new THREE.Vector3()),s:b.getSize(new THREE.Vector3())};
+}
+function where(p){const [x0,x1,y0,y1]=p.box, cx=(x0+x1)/2, cy=(y0+y1)/2, c=A.c, W=A.s;
+  if(isF(p)) return "old tomonga"; if(isH(p)||/Orqa|Задн/i.test(p.nom)) return "orqa tomonga";
+  if(p.kind==='Vertikal'){ if(cx<c.x-W.x*.35) return 'chap tomonga'; if(cx>c.x+W.x*.35) return "o'ng tomonga"; return "o'rtaga" }
+  if(cy<c.y-W.y*.35) return 'pastga'; if(cy>c.y+W.y*.35) return 'tepaga'; return "ichiga"}
+const chips=(o,cls)=>Object.entries(o).map(([k,v])=>'<span class="ch '+(cls||'')+'"><b>×'+v+'</b> '+k+'</span>').join('');
+const tools=o=>{const t={}; for(const k in o) if(TOOL[k]) t[TOOL[k]]=1; return Object.keys(t).map(k=>'<span class="ch tl">🔧 '+k+'</span>').join('')};
+function asmText(){
+  const n=A.list.length, k=asmN, sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  let kr=0; for(let i=0;i<k;i++) kr+=sum(A.per[i]);
+  let h='<div class="h1" id="apH">3D yig\'ish ▾</div><div class="h2">'+A.cab+'</div><div class="body">';
+  h+='<div class="cn"><div>Bosqich<b><i>'+k+'</i>/'+n+'</b></div><div>Krepej<b><i>'+kr+'</i>/'+sum(A.tot)+'</b></div><div>Detal<b><i>'+k+'</i>/'+n+'</b></div></div>';
+  if(k===0){
+    h+='<div class="st"><div class="k">0-bosqich · Tayyorgarlik</div>Detallarni gilam yoki karton ustiga yoying. Korpus orqasi bilan polda yotgan holda yig\'iladi. Tartib: ▶| tugmasi bilan.</div>';
+    h+='<div class="ch"><b>×'+n+'</b> detal</div>'+chips(A.tot)+tools(A.tot);
+    if(!sum(A.tot)) h+='<div style="color:#aab;font-size:12px;margin-top:4px">Bu faylda krepej belgilanmagan.</div>';
+  } else {
+    const p=A.list[k-1].userData, f=A.per[k-1], fs=Object.entries(f);
+    let t=k===1?'<em>'+p.nom+'</em>ni tekis joyga qo\'ying.':'<em>'+p.nom+'</em>ni '+where(p)+' qo\'ying.';
+    if(fs.length) t+=' '+(isF(p)&&f.Petlya?'Petlyalarga osing va sozlang: ':'Mahkamlang: ')+fs.map(([a,b])=>'<em>'+b+' ta</em> '+a).join(', ')+'.';
+    else if(isH(p)) t+=' Mix yoki skoba bilan qoqing.';
+    else if(/Tortma|Ящик/i.test(p.nom)) t+=' Tortma qutisini yig\'ing.';
+    else if(k>1) t+=' Mahkamlang (krepej faylda belgilanmagan).';
+    h+='<div class="st"><div class="k">'+k+'-bosqich · '+p.nom+'</div>'+t+'</div>';
+    h+='<span class="ch"><b>×1</b> '+p.id+' · '+p.a+'×'+p.b+'</span>'+chips(f)+tools(f);
+  }
+  $('asmP').innerHTML=h+'</div>'; $('apH').onclick=()=>$('asmP').classList.toggle('min');
+}
+function asmPaint(){
+  const cur=asmN>0?A.list[asmN-1]:null;
+  for(const o of meshes){const p=o.userData, i=A.list.indexOf(o);
+    if(i<0){o.visible=false;continue} o.visible=true;
+    const placed=i<asmN, me=o===cur;
+    o.material.color.set(me?0xff8a1f:col(p)); o.material.opacity=placed?1:0; o.material.depthWrite=placed; o.castShadow=placed;
+    p.edge.material.color.set(me?0xd96b00:0x7a8390); p.edge.material.opacity=placed?1:0.13;
+  }
+}
+function asmSet(n,noAnim){
+  n=Math.max(0,Math.min(A.list.length,n)); const fwd=n===asmN+1; asmN=n; $('asR').value=n;
+  for(const o of A.list) o.position.copy(o.userData.base);
+  const cur=n>0?A.list[n-1]:null; sel=cur?cur.userData.id:null;
+  $('asT').textContent=n+' / '+A.list.length;
+  if(cur&&fwd&&!noAnim){ const p=cur.userData.base, d=new THREE.Vector3().subVectors(p,A.c), ax=['x','y','z'].reduce((a,b)=>Math.abs(d[b]/A.s[b])>Math.abs(d[a]/A.s[a])?b:a);
+    const off=new THREE.Vector3(); off[ax]=Math.sign(d[ax]||1)*Math.max(350,A.s[ax]*.6); if(off.z<0) off.z=0; off.z+=450;
+    anim={o:cur,off,t0:performance.now()}; cur.position.add(off) } else anim=null;
+  asmPaint(); drawHoles(); asmText(); card(null);
+}
+function startAsm(ci){
+  if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'}
+  if(ci===undefined){const c=sel&&ALL.find(x=>x.id===sel); ci=Math.max(0,CABS.indexOf(c&&c.cab||CABS[0]))}
+  show(null); xray=false; $('bX').classList.remove('on'); $('panel').style.display='none'; rulerOff();
+  $('asC').value=ci; for(const o of meshes) o.position.copy(o.userData.base);
+  A=buildAsm(CABS[ci]); root.position.set(0,0,0); root.rotation.set(-Math.PI/2,0,0); root.updateMatrixWorld(true);
+  const wb=new THREE.Box3(); for(const o of A.list) wb.expandByObject(o); const wc=wb.getCenter(new THREE.Vector3());
+  root.position.set(-wc.x,-wb.min.y,-wc.z); root.updateMatrixWorld(true); floor.visible=true;
+  const d=Math.max(1400,A.s.length()*1.5); O.target.set(0,A.s.z*.3,0); C.position.set(d*.55,d*.85,d*.75);
+  $('asm').style.display='flex'; $('asmP').style.display='block'; $('asR').max=A.list.length; asmN=0; asmSet(0,true);
+}
+function stopAsm(){ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'}
+  if(A) for(const o of A.list) o.position.copy(o.userData.base); A=null; anim=null; asmN=null; sel=null;
+  root.rotation.set(0,0,0); root.position.set(0,0,0); floor.visible=false; $('albl').style.display='none';
+  $('asm').style.display='none'; $('asmP').style.display='none'; for(const o of meshes) o.castShadow=true; paint(); drawHoles(); home()}
+$('asC').onchange=e=>startAsm(+e.target.value);
+$('asR').oninput=e=>asmSet(+e.target.value,true); $('asP').onclick=()=>asmSet(asmN-1); $('asN').onclick=()=>asmSet(asmN+1);
+$('asPlay').onclick=()=>{ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} if(asmN>=A.list.length)asmSet(0,true);
+  $('asPlay').textContent='❚❚'; asmSet(asmN+1); asmT=setInterval(()=>{ if(asmN>=A.list.length){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} asmSet(asmN+1)},1500)};
+$('asX').onclick=stopAsm;
 // ---- tsikl
 function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()} addEventListener('resize',rs); rs();
 show(sel); if(sel) focus(sel);
 const v3=new THREE.Vector3();
-(function a(){requestAnimationFrame(a);O.update();R.render(S,C);
+const wp=new THREE.Vector3();
+(function a(){requestAnimationFrame(a);
+  if(anim){const t=Math.min(1,(performance.now()-anim.t0)/650), e=1-Math.pow(1-t,3); anim.o.position.copy(anim.o.userData.base).addScaledVector(anim.off,1-e); if(t>=1) anim=null}
+  O.update();R.render(S,C);
+  const lb=$('albl'); if(A&&asmN>0){const o=A.list[asmN-1]; o.getWorldPosition(wp); wp.project(C); lb.style.display=wp.z<1?'block':'none'; lb.textContent=o.userData.nom; lb.style.left=((wp.x+1)/2*innerWidth)+'px'; lb.style.top=((1-wp.y)/2*innerHeight)+'px'} else lb.style.display='none';
   for(const l of lbls){v3.copy(l.p).project(C); l.el.style.left=((v3.x+1)/2*innerWidth)+'px'; l.el.style.top=((1-v3.y)/2*innerHeight)+'px'; l.el.style.display=v3.z<1?'block':'none'}})();
 }
 </script>
