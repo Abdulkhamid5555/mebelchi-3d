@@ -459,47 +459,108 @@ function openSpec(){
     for(const [k,ids] of Object.entries(g).sort((a,b)=>a[1][0].localeCompare(b[1][0],undefined,{numeric:true}))){const [n,a,b,t,m,kr]=k.split('|'); rows.push([++i,ids.join(', '),n,m,a,b,t,ids.length,kr])}
     csvDown(rows,'spetsifikatsiya-'+mid+'.csv')};
 }
-// ---- 3D yig'ish: korpus bo'yicha, orqasi bilan polda yotib, bosqichma-bosqich
-const RK=[[/fasad|Фасад|Двер/i,8],[/Tortma|Ящик/i,7],[/Stoleshnitsa|Fartuk|Столешн|Фартук/i,9],[/Nojka|Цокол/i,1],[/^(Tag|Дно)/i,0],[/Yon \(chap\)|лев/i,1],[/^Yon|Бок/i,2],[/Peregorodka|Перегор|Стойк/i,3],[/planka|Планк|Царг/i,4],[/^Tepa|Крыш/i,4],[/polka|Полк/i,5],[/Orqa|Задн|ХДФ|HDF/i,6]];
-const rk=p=>{for(const [r,v] of RK) if(r.test(p.nom)) return v; return p.kind==='Vertikal'?3:p.kind==='Gorizontal'?5:6};
+// ---- 3D yig'ish: ustaxona mantig'i, korpus tik turadi
 const FUZ=[[/Петл/i,'Petlya'],[/Евро|Конфирм/i,'Evrovint'],[/Эксцентр/i,'Eksentrik'],[/Шток|Минификс/i,'Minifiks shtok'],[/Шкант/i,'Shkant'],[/Полкодерж/i,'Polka ushlagich'],[/Направля/i,"Yo'naltirgich"],[/Саморез/i,'Samorez'],[/Ручк/i,'Ruchka'],[/Гвозд/i,'Mix']];
 const fz=n=>{for(const [r,v] of FUZ) if(r.test(n)) return v; return (n||'Krepej').slice(0,28)};
 const TOOL={Evrovint:'Olti qirrali kalit',Eksentrik:'Otvertka',Samorez:'Shurupovyort',Petlya:'Shurupovyort',"Yo'naltirgich":'Shurupovyort',Ruchka:'Otvertka',Shkant:"Bolg'acha",Mix:"Bolg'acha"};
 const CABS=[...new Set(meshes.map(o=>o.userData.cab||'-'))].sort((a,b)=>Math.min(...meshes.filter(o=>(o.userData.cab||'-')===a).map(o=>o.userData.box[0]))-Math.min(...meshes.filter(o=>(o.userData.cab||'-')===b).map(o=>o.userData.box[0])));
 $('asC').innerHTML=CABS.map((c,i)=>'<option value="'+i+'">'+c+'</option>').join('');
 let asmT=null, anim=null;
+const RX={drw:/Tortma|Ящик|Выдвиж/i, back:/Orqa|Задн|ХДФ|HDF/i, top:/Tepa|Krysh|Крыш|Planka|Планк|Царг/i, fix:/Qo'zg'almas|Неподв|Стац/i, ctop:/Stoleshnitsa|Столешн|Fartuk|Фартук/i, base:/Nojka|Цокол|Ножк/i, pod:/Podyomnik|Подъем/i};
+// Har detalga sinf beriladi: tag, yon, ichki (peregorodka/qo'zg'almas polka), tepa, poydevor, orqa, polka, tortma, fasad, ust
+function classify(list){
+  const P=list.map(o=>o.userData), car=P.filter(p=>!isF(p)&&!RX.drw.test(p.nom)&&!RX.ctop.test(p.nom));
+  const X0=Math.min(...car.map(p=>p.box[0])), X1=Math.max(...car.map(p=>p.box[1])), Y0=Math.min(...car.map(p=>p.box[2])), Y1=Math.max(...car.map(p=>p.box[3]));
+  const Z0=Math.min(...car.map(p=>p.box[4])), Z1=Math.max(...car.map(p=>p.box[5])), tol=6;
+  const ax=p=>{const d=[p.box[1]-p.box[0],p.box[3]-p.box[2],p.box[5]-p.box[4]]; return d.indexOf(Math.min(...d))};
+  for(const p of P){ let c;
+    if(RX.ctop.test(p.nom)) c='ust';
+    else if(isF(p)) c=RX.pod.test(p.nom)?'ust':'fasad';
+    else if(RX.drw.test(p.nom)) c='tortma';
+    else { const a=ax(p), thin=(p.t||99)<=6;
+      if(a===2&&(thin||RX.back.test(p.nom))&&p.box[4]<=Z0+tol+20) c='orqa';
+      else if(a===0) c=(p.box[0]<=X0+tol||p.box[1]>=X1-tol)&&(p.box[3]-p.box[2])>(Y1-Y0)*.6?'yon':'ichki';
+      else if(a===1){ if(p.box[2]<=Y0+tol&&!RX.top.test(p.nom)) c='tag'; else if(p.box[3]>=Y1-tol||RX.top.test(p.nom)) c='tepa'; else if(RX.fix.test(p.nom)) c='ichki'; else c='polka' }
+      else c=RX.base.test(p.nom)||p.box[3]<Y0+(Y1-Y0)*.2?'poydevor':(RX.top.test(p.nom)?'tepa':'ichki');
+    }
+    p._c=c;
+  }
+  return {X0,X1,Y0,Y1,Z0,Z1};
+}
 function buildAsm(cab){
-  const list=meshes.filter(o=>(o.userData.cab||'-')===cab).sort((a,b)=>{const P=a.userData,Q=b.userData; return rk(P)-rk(Q)||P.box[0]-Q.box[0]||P.box[2]-Q.box[2]||P.box[4]-Q.box[4]});
+  const all=meshes.filter(o=>(o.userData.cab||'-')===cab), K=classify(all), by=c=>all.filter(o=>o.userData._c===c);
+  const sx=(a,b)=>a.userData.box[0]-b.userData.box[0], sy=(a,b)=>a.userData.box[2]-b.userData.box[2]||sx(a,b);
+  const list=[];
+  list.push(...by('tag').sort(sx));
+  const yon=by('yon'), cx=(K.X0+K.X1)/2; list.push(...yon.filter(o=>o.userData.box[0]<cx).sort(sx), ...yon.filter(o=>o.userData.box[0]>=cx).sort(sx));
+  list.push(...by('ichki').sort(sy));
+  list.push(...by('tepa').sort((a,b)=>a.userData.box[4]-b.userData.box[4]||sx(a,b)));
+  list.push(...by('poydevor').sort(sx));
+  list.push(...by('orqa').sort(sy));
+  list.push(...by('polka').sort(sy));
+  // tortmalar: har tortma tubi bo'yicha guruh, pastdan tepaga; ichida yon, old/orqa, tub; keyin o'z fasadi
+  const dr=by('tortma'), bots=dr.filter(o=>/tubi|Дно/i.test(o.userData.nom)||((o.userData.t||99)<=6)).sort(sy);
+  const fas=by('fasad'), usedF=new Set(), usedD=new Set();
+  const groups=bots.length?bots.map(b=>({b,parts:[]})):[];
+  for(const o of dr){ if(bots.includes(o)) continue; const y=(o.userData.box[2]+o.userData.box[3])/2;
+    let g=groups.reduce((m,g)=>{const d=Math.abs(y-g.b.userData.box[3]); return !m||d<m.d?{g,d}:m},null); if(g) g.g.parts.push(o); else list.push(o)}
+  for(const g of groups){ const s=g.parts.filter(o=>o.userData.kind==='Vertikal').sort(sx), f=g.parts.filter(o=>o.userData.kind!=='Vertikal').sort((a,b)=>b.userData.box[4]-a.userData.box[4]);
+    list.push(...s, ...f, g.b); g.parts.concat(g.b).forEach(o=>{o.userData._dr=groups.indexOf(g)+1; usedD.add(o)});
+    const y0=Math.min(...g.parts.concat(g.b).map(o=>o.userData.box[2])), y1=Math.max(...g.parts.concat(g.b).map(o=>o.userData.box[3]));
+    const ff=fas.filter(o=>!usedF.has(o)&&o.userData.box[2]<y1&&o.userData.box[3]>y0).sort((a,b)=>Math.abs((a.userData.box[2]+a.userData.box[3])/2-(y0+y1)/2)-Math.abs((b.userData.box[2]+b.userData.box[3])/2-(y0+y1)/2))[0];
+    if(ff){usedF.add(ff); ff.userData._dr=groups.indexOf(g)+1; list.push(ff)} }
+  list.push(...fas.filter(o=>!usedF.has(o)).sort(sx));
+  list.push(...by('ust').sort(sy));
+  for(const o of all) if(!list.includes(o)) list.push(o);
   const idx={}; list.forEach((o,i)=>idx[o.userData.id]=i);
   const per=list.map(()=>({})), tot={};
   for(const f of (M.fi||[])){const ii=f.p.map(id=>idx[id]).filter(v=>v!==undefined); if(!ii.length) continue;
     const st=Math.max(...ii), n=fz(M.fn[f.n]); per[st][n]=(per[st][n]||0)+1; tot[n]=(tot[n]||0)+1}
   const b=new THREE.Box3(); for(const o of list){const x=o.userData.box; b.expandByPoint(new THREE.Vector3(x[0],x[2],x[4])); b.expandByPoint(new THREE.Vector3(x[1],x[3],x[5]))}
-  return {cab,list,per,tot,b,c:b.getCenter(new THREE.Vector3()),s:b.getSize(new THREE.Vector3())};
+  return {cab,list,per,tot,b,K,c:b.getCenter(new THREE.Vector3()),s:b.getSize(new THREE.Vector3())};
 }
-function where(p){const [x0,x1,y0,y1]=p.box, cx=(x0+x1)/2, cy=(y0+y1)/2, c=A.c, W=A.s;
-  if(isF(p)) return "old tomonga"; if(isH(p)||/Orqa|Задн/i.test(p.nom)) return "orqa tomonga";
-  if(p.kind==='Vertikal'){ if(cx<c.x-W.x*.35) return 'chap tomonga'; if(cx>c.x+W.x*.35) return "o'ng tomonga"; return "o'rtaga" }
-  if(cy<c.y-W.y*.35) return 'pastga'; if(cy>c.y+W.y*.35) return 'tepaga'; return "ichiga"}
+// Detal qaysi tomondan kirib keladi (dunyo koordinatasida: x o'ng, y tepa, z old)
+function flyDir(p){ const c=p._c, K=A.K, cx=(p.box[0]+p.box[1])/2;
+  if(c==='yon') return new THREE.Vector3(cx<(K.X0+K.X1)/2?-1:1,0,0);
+  if(c==='orqa') return new THREE.Vector3(0,0,-1);
+  if(c==='fasad'||c==='tortma') return new THREE.Vector3(0,0,1);
+  if(c==='tag'||c==='poydevor') return new THREE.Vector3(0,0,1);
+  return new THREE.Vector3(0,1,0)}
+function stepText(k){ const o=A.list[k-1], p=o.userData, K=A.K, f=A.per[k-1], fs=Object.entries(f);
+  const nm='<em>'+p.nom+'</em>', fx=fs.length?fs.map(([a,b])=>'<em>'+b+' ta</em> '+a).join(', '):'', cx=(p.box[0]+p.box[1])/2;
+  const side=cx<(K.X0+K.X1)/2?'chap':"o'ng", drw=p._dr?' ('+p._dr+'-tortma, pastdan)':'';
+  let t;
+  switch(p._c){
+    case 'tag': t=nm+'ni tekis polga qo\'ying, kromkali qirrasi oldinga qarasin. Bu korpus asosi.'; break;
+    case 'yon': t=nm+'ni tagning '+side+' chetiga tik qo\'ying, old qirralarini tekislang.'+(fx?' Mahkamlang: '+fx+'.':''); break;
+    case 'ichki': t=(p.kind==='Vertikal'?nm+'ni o\'z joyiga tik qo\'ying (chapdan '+Math.round(p.box[0]-K.X0)+' mm).':nm+'ni o\'z balandligiga qo\'ying ('+Math.round(p.box[2]-K.Y0)+' mm).')+(fx?' Mahkamlang: '+fx+'.':''); break;
+    case 'tepa': t=nm+'ni yonlar ustiga, '+(p.box[4]<=K.Z0+40?'orqa':'old')+' tomonga qo\'ying.'+(fx?' Mahkamlang: '+fx+'.':''); break;
+    case 'poydevor': t=nm+'ni pastki old qismga qo\'ying.'+(fx?' Mahkamlang: '+fx+'.':''); break;
+    case 'orqa': t='Korpus diagonallarini o\'lchab to\'g\'rilang (ikki diagonal teng bo\'lsin). Keyin '+nm+'ni orqadan qo\'yib, '+(fx?fx:'mix yoki skoba')+' bilan qoqing.'; break;
+    case 'polka': t=nm+'ni polka ushlagichlarga qo\'ying ('+Math.round(p.box[2]-K.Y0)+' mm balandlikda).'+(fx?' '+fx+'.':''); break;
+    case 'tortma': t=nm+drw+': '+(p.kind==='Vertikal'?'yon devorini qo\'ying.':/tubi|Дно/i.test(p.nom)||(p.t||99)<=6?'tubini pazga kiriting yoki qoqing, tortma qutisi tayyor.':'old/orqa devorini yon devorlar orasiga qo\'ying.')+(fx?' Mahkamlang: '+fx+'.':''); break;
+    case 'fasad': t=p._dr?nm+' ('+p._dr+'-tortma, pastdan): fasadni tortma old devoriga '+(fx||'samorez')+' bilan buraang, keyin tortmani yo\'naltirgichga kiriting.':nm+'ni petlyalarga osing va zazorini sozlang.'+(fx?' '+fx+'.':''); break;
+    default: t=nm+'ni o\'rnating.'+(fx?' Mahkamlang: '+fx+'.':'');
+  }
+  return t.replace('buraang','buraing');
+}
+function where(p){return ''}
 const chips=(o,cls)=>Object.entries(o).map(([k,v])=>'<span class="ch '+(cls||'')+'"><b>×'+v+'</b> '+k+'</span>').join('');
 const tools=o=>{const t={}; for(const k in o) if(TOOL[k]) t[TOOL[k]]=1; return Object.keys(t).map(k=>'<span class="ch tl">🔧 '+k+'</span>').join('')};
+const STN={tag:'Asos',yon:'Yonlar',ichki:'Ichki karkas',tepa:'Tepa',poydevor:'Poydevor',orqa:'Orqa devor',polka:'Polkalar',tortma:'Tortmalar',fasad:'Fasadlar',ust:'Ustki qism'};
 function asmText(){
   const n=A.list.length, k=asmN, sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   let kr=0; for(let i=0;i<k;i++) kr+=sum(A.per[i]);
   let h='<div class="h1" id="apH">3D yig\'ish ▾</div><div class="h2">'+A.cab+'</div><div class="body">';
   h+='<div class="cn"><div>Bosqich<b><i>'+k+'</i>/'+n+'</b></div><div>Krepej<b><i>'+kr+'</i>/'+sum(A.tot)+'</b></div><div>Detal<b><i>'+k+'</i>/'+n+'</b></div></div>';
   if(k===0){
-    h+='<div class="st"><div class="k">0-bosqich · Tayyorgarlik</div>Detallarni gilam yoki karton ustiga yoying. Korpus orqasi bilan polda yotgan holda yig\'iladi. Tartib: ▶| tugmasi bilan.</div>';
+    const seq=[...new Set(A.list.map(o=>o.userData._c))].map(c=>STN[c]||c).join(' → ');
+    h+='<div class="st"><div class="k">0-bosqich · Tayyorgarlik</div>Detallarni tekis joyga yoying, krepejni turlarga ajrating. Korpus tik holda yig\'iladi. Tartib: '+seq+'.</div>';
     h+='<div class="ch"><b>×'+n+'</b> detal</div>'+chips(A.tot)+tools(A.tot);
     if(!sum(A.tot)) h+='<div style="color:#aab;font-size:12px;margin-top:4px">Bu faylda krepej belgilanmagan.</div>';
   } else {
-    const p=A.list[k-1].userData, f=A.per[k-1], fs=Object.entries(f);
-    let t=k===1?'<em>'+p.nom+'</em>ni tekis joyga qo\'ying.':'<em>'+p.nom+'</em>ni '+where(p)+' qo\'ying.';
-    if(fs.length) t+=' '+(isF(p)&&f.Petlya?'Petlyalarga osing va sozlang: ':'Mahkamlang: ')+fs.map(([a,b])=>'<em>'+b+' ta</em> '+a).join(', ')+'.';
-    else if(isH(p)) t+=' Mix yoki skoba bilan qoqing.';
-    else if(/Tortma|Ящик/i.test(p.nom)) t+=' Tortma qutisini yig\'ing.';
-    else if(k>1) t+=' Mahkamlang (krepej faylda belgilanmagan).';
-    h+='<div class="st"><div class="k">'+k+'-bosqich · '+p.nom+'</div>'+t+'</div>';
+    const p=A.list[k-1].userData, f=A.per[k-1];
+    h+='<div class="st"><div class="k">'+k+'-bosqich · '+(STN[p._c]||'')+' · '+p.nom+'</div>'+stepText(k)+'</div>';
     h+='<span class="ch"><b>×1</b> '+p.id+' · '+p.a+'×'+p.b+'</span>'+chips(f)+tools(f);
   }
   $('asmP').innerHTML=h+'</div>'; $('apH').onclick=()=>$('asmP').classList.toggle('min');
@@ -518,9 +579,8 @@ function asmSet(n,noAnim){
   for(const o of A.list) o.position.copy(o.userData.base);
   const cur=n>0?A.list[n-1]:null; sel=cur?cur.userData.id:null;
   $('asT').textContent=n+' / '+A.list.length;
-  if(cur&&fwd&&!noAnim){ const p=cur.userData.base, d=new THREE.Vector3().subVectors(p,A.c), ax=['x','y','z'].reduce((a,b)=>Math.abs(d[b]/A.s[b])>Math.abs(d[a]/A.s[a])?b:a);
-    const off=new THREE.Vector3(); off[ax]=Math.sign(d[ax]||1)*Math.max(350,A.s[ax]*.6); if(off.z<0) off.z=0; off.z+=450;
-    anim={o:cur,off,t0:performance.now()}; cur.position.add(off) } else anim=null;
+  if(cur&&fwd&&!noAnim){ const dir=flyDir(cur.userData), L=Math.max(350,Math.abs(dir.x)*A.s.x*.5+Math.abs(dir.y)*A.s.y*.6+Math.abs(dir.z)*A.s.z*.9);
+    const off=dir.multiplyScalar(L); anim={o:cur,off,t0:performance.now()}; cur.position.add(off) } else anim=null;
   asmPaint(); drawHoles(); asmText(); card(null);
 }
 function startAsm(ci){
@@ -528,10 +588,9 @@ function startAsm(ci){
   if(ci===undefined){const c=sel&&ALL.find(x=>x.id===sel); ci=Math.max(0,CABS.indexOf(c&&c.cab||CABS[0]))}
   show(null); xray=false; $('bX').classList.remove('on'); $('panel').style.display='none'; rulerOff();
   $('asC').value=ci; for(const o of meshes) o.position.copy(o.userData.base);
-  A=buildAsm(CABS[ci]); root.position.set(0,0,0); root.rotation.set(-Math.PI/2,0,0); root.updateMatrixWorld(true);
-  const wb=new THREE.Box3(); for(const o of A.list) wb.expandByObject(o); const wc=wb.getCenter(new THREE.Vector3());
-  root.position.set(-wc.x,-wb.min.y,-wc.z); root.updateMatrixWorld(true); floor.visible=true; floor.position.y=0;
-  const d=Math.max(1400,A.s.length()*1.5); O.target.set(0,A.s.z*.3,0); C.position.set(d*.55,d*.85,d*.75);
+  A=buildAsm(CABS[ci]); root.rotation.set(0,0,0); root.position.set(-A.c.x,-A.b.min.y,-A.c.z); root.updateMatrixWorld(true);
+  floor.visible=true; floor.position.y=0;
+  const d=Math.max(1500,A.s.length()*1.7); O.target.set(0,A.s.y*.45,0); C.position.set(d*.45,d*.55,d*.85); O.update();
   $('asm').style.display='flex'; $('asmP').style.display='block'; $('asR').max=A.list.length; asmN=0; asmSet(0,true);
 }
 function stopAsm(){ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'}
