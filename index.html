@@ -108,6 +108,12 @@
   #tl button.on{background:#ff8a1f;color:#fff}
   body.cardup #scanBtn{top:auto!important;left:auto!important;right:12px!important;bottom:96px!important}
   body.client #bX,body.client #aHol,body.client #aDone,body.client #card .det table tr:nth-child(n+3),body.client .id,body.client [data-a=list],body.client [data-a=spec],body.client [data-a=ruler],body.client [data-a=holes],body.client #tl #tHide{display:none!important}
+  #tour{position:fixed;inset:0;z-index:12;display:none;pointer-events:none}
+  #tour .tb3{position:fixed;background:#1f2329;color:#fff;border-radius:12px;padding:12px;width:260px;font-size:13px;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  #tour .tb3 b{color:#ff9d3c;display:block;margin-bottom:4px} #tour .tf{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:#aab}
+  #tour .tb3 .ib{background:#3a3d44;color:#fff} #tour .tb3 .ib.on{background:#ff8a1f}
+  .tourHi{outline:3px solid #ff8a1f!important;outline-offset:3px;border-radius:10px;position:relative;z-index:13}
+  #rulerTip button{border:0;border-radius:7px;padding:4px 8px;margin-left:6px;font-size:12px;background:#3a3d44;color:#fff} #rulerTip button.on{background:#ff8a1f}
   #help{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
   #help div{background:#fff;border-radius:12px;padding:16px;max-width:460px;font-size:14px;line-height:1.45}
   #scanBtn{position:fixed;right:12px;bottom:14px;z-index:5;border:0;border-radius:28px;padding:13px 17px;background:#1f6feb;color:#fff;font-size:15px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.3)}
@@ -138,8 +144,18 @@
   <button data-a="holes" id="mHoles">• Teshiklar / furnitura</button>
   <button data-a="asm">▶ 3D yig'ish</button>
   <button data-a="fasad" id="mF">▢ Fasadlarni yashirish</button>
+  <button data-a="furn">🔩 Furnitura ro'yxati</button>
+  <button data-a="fhide" id="mFh">◎ Furniturani yashirish</button>
+  <button data-a="pack">📦 Qadoqlash</button>
+  <button data-a="shot">📸 Skrinshot</button>
+  <button data-a="mqr">🔳 Model QR (chop etish)</button>
+  <button data-a="usb" id="mUsb">⌨ USB skaner: yoqilgan</button>
+  <button data-a="lang" id="mLang">🌐 Til: Русский</button>
+  <button data-a="bug">⚠ Muammo haqida xabar</button>
+  <button data-a="tour">★ Tanishtiruv</button>
   <button data-a="help">? Yo'riqnoma</button>
 </div>
+<div id="tour"><div class="tb3"><b id="tuT"></b><div id="tuX"></div><div class="tf"><span id="tuN"></span><span style="flex:1"></span><button class="ib" id="tuS">O'tkazib yuborish</button><button class="ib on" id="tuG">Keyingi</button></div></div></div>
 <div id="panel"><div class="ph"><input id="q" placeholder="Qidirish: kod yoki nom..."><button class="ib" id="fNot">Kesilmagan</button></div><div id="prog"></div><div class="pb" id="pl"></div></div>
 <div id="card"><div class="hd"><span class="id" id="cid"></span><span class="k" id="ck"></span><span class="sz" id="csz"></span><button class="info" id="aInfo" title="Batafsil">i</button><span style="flex:1"></span><button class="ib" id="aClose">✕</button></div>
   <div class="tb"><button id="aHol" title="Prisadka (teshiklar)">◎<span class="bd" id="hCnt">0</span></button><button id="aIso" title="Alohida">⬚</button><button id="aZoom" title="Yaqinlashtir">⊕</button><button id="aFas" title="Fasadlarni yashirish">Ф</button><button id="aDone" title="Kesildi">✓</button></div>
@@ -152,7 +168,7 @@
   <div class="ft"><button class="sq" id="drXl">⬇ Excel</button><button class="sq" id="drPr">🖨 Chop / PDF</button><button class="back" id="drBack">← 3D ga qaytish</button></div></div></div>
 <div id="asm"><select id="asC" title="Korpus"></select><button class="ib" id="asP">◀</button><button class="ib" id="asPlay">▶</button><button class="ib" id="asN">▶|</button><input type="range" id="asR" min="0" value="0"><span class="t" id="asT"></span><button class="ib" id="asX">✕</button></div>
 <div id="asmP"></div><div class="albl" id="albl"></div>
-<div id="rulerTip">Chizg'ich: 1-nuqtani bosing</div>
+<div id="rulerTip"><span id="rtT"></span><button id="rtK">Karkas</button><button id="rtO">Faqat X/Y/Z</button><button id="rtX">To'xtatish</button></div>
 <div id="err"></div>
 <div id="help"><div><b>Yo'riqnoma</b><br>
 • Aylantirish: bir barmoq. Yaqinlashtirish: ikki barmoq. Siljitish: ikki barmoq bilan surish.<br>
@@ -225,7 +241,7 @@ const ALL=[...M.parts,...M.extra].sort((a,b)=>a.id.localeCompare(b.id,undefined,
 const furn=M.furn||[];
 $('t').textContent=M.nom; $('s').textContent=ALL.length+' detal';
 // ---- sahna
-const W=$('v'), R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); W.appendChild(R.domElement);
+const W=$('v'), R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); W.appendChild(R.domElement);
 const S=new THREE.Scene(); S.background=new THREE.Color(0xe9eef3);
 const C=new THREE.PerspectiveCamera(40,1,10,100000), O=new OrbitControls(C,R.domElement); O.enableDamping=true;
 S.add(new THREE.HemisphereLight(0xffffff,0x8899aa,1.1)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(3000,5000,4000); S.add(dl);
@@ -317,13 +333,14 @@ R.domElement.addEventListener('pointerup',e=>{ if(Math.hypot(e.clientX-down[0],e
   show(hit?hit.object.userData.id:null);});
 function rulerPick(pt){
   const dot=new THREE.Mesh(new THREE.SphereGeometry(8,12,10),new THREE.MeshBasicMaterial({color:0xe8432f,depthTest:false})); dot.position.copy(pt); dot.renderOrder=9; rl.add(dot);
-  if(!ruler.a){ruler.a=pt.clone(); $('rulerTip').textContent="Chizg'ich: 2-nuqtani bosing"; return}
-  const a=ruler.a, b=pt.clone(); const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xe8432f,depthTest:false})); ln.renderOrder=9; rl.add(ln);
+  if(!ruler.a){ruler.a=pt.clone(); $('rtT').textContent="Chizg'ich: 2-nuqtani bosing"; return}
+  const a=ruler.a, b=pt.clone();
+  if(ruler.o){const dd=[b.x-a.x,b.y-a.y,b.z-a.z].map(Math.abs), m=dd.indexOf(Math.max(...dd)); if(m!==0)b.x=a.x; if(m!==1)b.y=a.y; if(m!==2)b.z=a.z} const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xe8432f,depthTest:false})); ln.renderOrder=9; rl.add(ln);
   const el=document.createElement('div'); el.className='lbl'; const d=a.distanceTo(b);
   const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),dz=Math.abs(a.z-b.z), many=[dx,dy,dz].filter(v=>v>1).length>1;
   el.textContent=Math.round(d)+' mm'+(many?'  (X'+Math.round(dx)+' Y'+Math.round(dy)+' Z'+Math.round(dz)+')':'');
   document.body.appendChild(el); lbls.push({el,p:a.clone().add(b).multiplyScalar(.5)});
-  ruler.a=null; $('rulerTip').textContent="O'lcham: "+Math.round(d)+" mm. Yana o'lchash uchun nuqta bosing";
+  ruler.a=null; $('rtT').textContent="O'lcham: "+Math.round(d)+" mm. Yana o'lchash uchun nuqta bosing";
 }
 function rulerOff(){ruler=null;$('rulerTip').style.display='none';rl.clear();lbls.forEach(l=>l.el.remove());lbls.length=0}
 // ---- tugmalar
@@ -341,7 +358,7 @@ $('menu').onclick=e=>{const b=e.target.closest('button[data-a]'); if(!b||b.disab
   if(a==='center'){home()}
   if(a==='list'){togglePanel(true)}
   if(a==='spec'){openSpec()}
-  if(a==='ruler'){ if(ruler){rulerOff()} else {show(null);ruler={a:null};$('rulerTip').style.display='block';$('rulerTip').textContent="Chizg'ich: 1-nuqtani bosing (o'chirish: menyudan yana bosing)"} }
+  if(a==='ruler'){ if(ruler){rulerOff()} else {show(null);ruler={a:null};$('rulerTip').style.display='block';$('rtT').textContent="Chizg'ich: 1-nuqtani bosing (o'chirish: menyudan yana bosing)"} }
   if(a==='holes'){holesOn=true; if(!xray)$('bX').click(); else drawHoles()}
   if(a==='asm'){startAsm()}
   if(a==='fasad'){hideF=!hideF;$('mF').textContent=hideF?"▣ Fasadlarni ko'rsatish":'▢ Fasadlarni yashirish';paint()}
@@ -364,7 +381,7 @@ $('pl').onclick=e=>{const r=e.target.closest('.row'); if(!r) return; const id=r.
 function openSpec(){
   const mats={}; for(const p of ALL){const m=p.mat||'-'; mats[m]=mats[m]||{n:0,a:0}; mats[m].n++; mats[m].a+=p.a*p.b/1e6}
   const g={}; for(const p of ALL){const k=[p.nom.replace(/^K\d+\w? \d+ /,''),p.a,p.b,p.t||'',p.mat||'',p.kromka||''].join('|'); (g[k]=g[k]||[]).push(p.id)}
-  let h='<div class="bar"><button class="ib" onclick="window.print()">🖨 Chop etish</button><button class="ib" id="spX">✕ Yopish</button></div>';
+  let h='<div class="bar"><button class="ib" onclick="window.print()">🖨 Chop etish</button><button class="ib" id="spXl">⬇ Excel</button><button class="ib" id="spX">✕ Yopish</button></div>';
   h+='<h2>Spetsifikatsiya · '+M.nom+'</h2><table><tr><th>Material</th><th>Detal soni</th><th>Yuza, m²</th></tr>';
   let ta=0,tn=0; for(const [m,v] of Object.entries(mats)){h+='<tr><td>'+m+'</td><td>'+v.n+'</td><td>'+v.a.toFixed(2)+'</td></tr>';ta+=v.a;tn+=v.n}
   h+='<tr><th>Jami</th><th>'+tn+'</th><th>'+ta.toFixed(2)+'</th></tr></table>';
@@ -372,6 +389,9 @@ function openSpec(){
   let i=0; for(const [k,ids] of Object.entries(g).sort((a,b)=>a[1][0].localeCompare(b[1][0],undefined,{numeric:true}))){const [n,a,b,t,m,kr]=k.split('|'); i++;
     h+='<tr><td>'+i+'</td><td>'+ids.join(', ')+'</td><td>'+n+'</td><td>'+m+'</td><td>'+a+'</td><td>'+b+'</td><td>'+t+'</td><td>'+ids.length+'</td><td>'+kr+'</td><td>'+(ids.every(x=>done.has(x))?'✓':'')+'</td></tr>'}
   h+='</table>'; $('spec').innerHTML=h; $('spec').style.display='block'; $('spX').onclick=()=>$('spec').style.display='none';
+  $('spXl').onclick=()=>{const rows=[['№','Kodlar','Nomi','Material','Bo\'yi','Eni','Qal.','Soni','Kromka']]; let i=0;
+    for(const [k,ids] of Object.entries(g).sort((a,b)=>a[1][0].localeCompare(b[1][0],undefined,{numeric:true}))){const [n,a,b,t,m,kr]=k.split('|'); rows.push([++i,ids.join(', '),n,m,a,b,t,ids.length,kr])}
+    csvDown(rows,'spetsifikatsiya-'+mid+'.csv')};
 }
 // ---- 3D yig'ish: korpus bo'yicha, orqasi bilan polda yotib, bosqichma-bosqich
 const RK=[[/fasad|Фасад|Двер/i,8],[/Tortma|Ящик/i,7],[/Stoleshnitsa|Fartuk|Столешн|Фартук/i,9],[/Nojka|Цокол/i,1],[/^(Tag|Дно)/i,0],[/Yon \(chap\)|лев/i,1],[/^Yon|Бок/i,2],[/Peregorodka|Перегор|Стойк/i,3],[/planka|Планк|Царг/i,4],[/^Tepa|Крыш/i,4],[/polka|Полк/i,5],[/Orqa|Задн|ХДФ|HDF/i,6]];
@@ -492,6 +512,66 @@ $('tHide').onclick=()=>{ if(sel){hidden.add(sel); show(null)} else if(blk){meshe
   else if(hidden.size){hidden.clear(); paint()} $('tHide').classList.toggle('on',hidden.size>0); $('tHide').title=hidden.size?'Yashirilganlarni ko\'rsatish ('+hidden.size+')':'Tanlanganni yashirish'};
 $('tCli').onclick=()=>{client=!client; document.body.classList.toggle('client',client); $('tCli').classList.toggle('on',client);
   if(client){xray=false; $('bX').classList.remove('on'); holesOn=false} else holesOn=true; drawHoles(); paint()};
+// ---- MENYU: furnitura, qadoqlash, skrinshot, model QR, USB skaner, til, muammo, tanishtiruv
+function csvDown(rows,name){const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=name; a.click()}
+function overlay(title,html,rows,fname){ $('spec').innerHTML='<div class="bar"><button class="ib" onclick="window.print()">🖨 Chop etish</button>'+(rows?'<button class="ib" id="ovXl">⬇ Excel</button>':'')+'<button class="ib" id="ovX">✕ Yopish</button></div><h2>'+title+' · '+M.nom+'</h2>'+html;
+  $('spec').style.display='block'; $('ovX').onclick=()=>$('spec').style.display='none'; if(rows) $('ovXl').onclick=()=>csvDown(rows,fname)}
+function furnList(){
+  const fi=M.fi||[]; if(!fi.length) return overlay('Furnitura ro\'yxati','<p>Bu Bazis faylida furnitura (krepej) belgilanmagan.</p>');
+  const pc={}; for(const p of ALL) pc[p.id]=p.cab||'-';
+  const T={}, C={}; for(const f of fi){const n=M.fn[f.n]||'?', c=pc[f.p[0]]||'-'; T[n]=(T[n]||0)+1; C[c]=C[c]||{}; C[c][n]=(C[c][n]||0)+1}
+  let h='<table><tr><th>Furnitura</th><th>Nomi (Bazis)</th><th>Soni</th></tr>'; const rows=[['Furnitura','Nomi (Bazis)','Soni']];
+  for(const [n,v] of Object.entries(T).sort((a,b)=>b[1]-a[1])){h+='<tr><td>'+fz(n)+'</td><td>'+n+'</td><td><b>'+v+'</b></td></tr>'; rows.push([fz(n),n,v])}
+  h+='</table><h2>Korpuslar bo\'yicha</h2><table><tr><th>Korpus</th><th>Furnitura</th></tr>'; rows.push([],['Korpus','Furnitura','Soni']);
+  for(const [c,o] of Object.entries(C)){h+='<tr><td>'+c+'</td><td>'+Object.entries(o).map(([n,v])=>fz(n)+' ×'+v).join(', ')+'</td></tr>'; for(const [n,v] of Object.entries(o)) rows.push([c,fz(n),v])}
+  overlay('Furnitura ro\'yxati',h+'</table>',rows,'furnitura-'+mid+'.csv')}
+function pack(){
+  const kg=p=>{const t=(p.t||16)/1000; return p.a*p.b/1e6*t*(isH(p)?850:750)};
+  const G={}; for(const p of ALL){(G[p.cab||'Alohida detallar']=G[p.cab||'Alohida detallar']||[]).push(p)}
+  let h='<p>Har korpus alohida quti. Detallar kattasidan kichigiga qarab joylanadi, fasadlar oxirida alohida qatlam (ustiga karton).</p>', n=0; const rows=[['Quti','Kod','Nomi','O\'lcham','Kg']];
+  for(const [c,L] of Object.entries(G)){n++; L.sort((a,b)=>(isF(a)-isF(b))||b.a*b.b-a.a*a.b); const w=L.reduce((s,p)=>s+kg(p),0), mx=L.reduce((m,p)=>Math.max(m,p.a),0), mxb=L.reduce((m,p)=>Math.max(m,p.b),0);
+    const fu={}; for(const f of (M.fi||[])) if(L.some(p=>p.id===f.p[0])){const k=fz(M.fn[f.n]); fu[k]=(fu[k]||0)+1}
+    h+='<h2>📦 '+n+'-quti: '+c+'</h2><p>'+L.length+' detal · taxminan '+w.toFixed(1)+' kg · quti kamida '+Math.round(mx+20)+' × '+Math.round(mxb+20)+' mm'+(Object.keys(fu).length?' · krepej paketi: '+Object.entries(fu).map(([k,v])=>k+' ×'+v).join(', '):'')+'</p><table><tr><th>№</th><th>Kod</th><th>Nomi</th><th>O\'lcham</th><th>Kg</th><th>✓</th></tr>';
+    L.forEach((p,i)=>{h+='<tr><td>'+(i+1)+'</td><td>'+p.id+'</td><td>'+p.nom+'</td><td>'+p.a+' × '+p.b+' × '+(p.t||'')+'</td><td>'+kg(p).toFixed(1)+'</td><td></td></tr>'; rows.push([n+'-quti '+c,p.id,p.nom,p.a+'x'+p.b+'x'+(p.t||''),kg(p).toFixed(1)])}); h+='</table>'}
+  overlay('Qadoqlash',h,rows,'qadoqlash-'+mid+'.csv')}
+function shot(){R.render(S,C); const a=document.createElement('a'); a.href=R.domElement.toDataURL('image/png'); a.download=(M.nom||'model').replace(/[^\w\-]+/g,'_')+'.png'; a.click()}
+function loadQR(){return new Promise((ok,no)=>{if(window.qrcode)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+async function modelQR(){ try{await loadQR()}catch(e){return overlay('Model QR','<p>QR kutubxonasi yuklanmadi, internetni tekshiring.</p>')}
+  const url=location.origin+location.pathname+'?m='+mid+location.hash; const q=qrcode(0,'M'); q.addData(url); q.make();
+  overlay('Model QR','<div style="text-align:center;padding:20px"><div style="display:inline-block">'+q.createSvgTag({cellSize:8,margin:2})+'</div><h2>'+M.nom+'</h2><p>'+ALL.length+' detal · skanerlang: 3D model ochiladi</p><p style="font-size:11px;color:#889;word-break:break-all">'+url.split('#')[0]+'</p></div>')}
+// USB (klaviatura) skaner: tez yozilgan qator + Enter
+let usb=localStorage.getItem('mb-usb')!=='0', kb='', kt=0;
+function usbLbl(){$('mUsb').textContent='⌨ USB skaner: '+(usb?'yoqilgan':"o'chirilgan")} usbLbl();
+addEventListener('keydown',e=>{ if(!usb||e.target.tagName==='INPUT') return; const now=performance.now(); if(now-kt>80) kb=''; kt=now;
+  if(e.key==='Enter'){ const m=kb.match(/start=([A-Za-z0-9-]+)_([A-Za-z0-9-]+)/)||kb.match(/[?&]m=([A-Za-z0-9-]+).*?[?&]d=([A-Za-z0-9-]+)/); kb='';
+    if(m){ if(m[1]===mid) window.showPart(m[2]); else location.href='https://t.me/mebelchi_bro_bot?start='+m[1]+'_'+m[2] } return }
+  if(e.key.length===1) kb+=e.key });
+// til
+const RU={"Rentgen":"Рентген","Ro'yxat":"Список","⌖ Markazga":"⌖ В центр","☰ Detallar ro'yxati va chek-list":"☰ Список деталей и чек-лист","▦ Spetsifikatsiya":"▦ Спецификация","📏 Chizg'ich (o'lchash)":"📏 Линейка (замер)","▶ 3D yig'ish":"▶ 3D-сборка","▢ Fasadlarni yashirish":"▢ Скрыть фасады","🔩 Furnitura ro'yxati":"🔩 Список фурнитуры","◎ Furniturani yashirish":"◎ Скрыть фурнитуру","📦 Qadoqlash":"📦 Упаковка","📸 Skrinshot":"📸 Скриншот","🔳 Model QR (chop etish)":"🔳 QR модели (печать)","⚠ Muammo haqida xabar":"⚠ Сообщить о проблеме","★ Tanishtiruv":"★ Обучение","? Yo'riqnoma":"? Инструкция","📷 Skaner":"📷 Сканер","Kesilmagan":"Не вырезано","Bazadan":"От базы","Zanjir":"Цепью","← 3D ga qaytish":"← Вернуться к 3D","⬇ Excel":"⬇ Excel","🖨 Chop / PDF":"🖨 Печать / PDF","▬ Kromka":"▬ Кромка","Karkas":"Каркас","Faqat X/Y/Z":"Только X/Y/Z","To'xtatish":"Стоп","O'tkazib yuborish":"Пропустить","Keyingi":"Далее"};
+let lang=localStorage.getItem('mb-lang')||'uz';
+function applyLang(){ const tr=lang==='ru'; document.querySelectorAll('button,#q').forEach(b=>{ if(b.id==='q'){b.placeholder=tr?'Поиск: код или название...':"Qidirish: kod yoki nom...";return}
+    if(b.children.length) return; const t=b.textContent.trim(); if(!b.dataset.uz) b.dataset.uz=t; const base=b.dataset.uz; b.textContent=tr&&RU[base]?RU[base]:base });
+  $('mLang').textContent=tr?"🌐 Til: O'zbekcha":'🌐 Язык: Русский'; $('mLang').dataset.uz=''; usbLbl() }
+// muammo haqida xabar: bot orqali egasiga yetadi
+function bug(){ const id=sel||'0'; location.href='https://t.me/mebelchi_bro_bot?start=m_'+mid+'_'+id }
+// tanishtiruv (5 qadam)
+const TOUR=[["Detalni bosing","Modeldagi istalgan detalni bosing: pastda kod, o'lcham va tugmalar chiqadi.",'#v'],["Prisadka","◎ tugmasi: detalning teshiklar chizmasi, o'lchamlari bilan.",'#aHol'],["Korpus va ochilish","▣ butun korpusni tanlaydi, ⇆ eshik va tortmalarni ochadi, ◌ yashiradi, 👁 mijoz ko'rinishi.",'#tl'],["Menyu","☰ ichida: ro'yxat va chek-list, spetsifikatsiya, chizg'ich, 3D yig'ish, furnitura, qadoqlash.",'#bM'],["Skaner","📷 Skaner: detal yorlig'idagi QR ni skanerlang, detal shu zahoti ajraladi.",'#scanBtn']];
+let tuI=0; function tourShow(){ document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi')); if(tuI>=TOUR.length){$('tour').style.display='none'; localStorage.setItem('mb-tour','1'); return}
+  const [t,x,q]=TOUR[tuI], el=document.querySelector(q); $('tour').style.display='block'; $('tuT').textContent=t; $('tuX').textContent=x; $('tuN').textContent=(tuI+1)+' / '+TOUR.length;
+  const tb=document.querySelector('#tour .tb3'); let r=el&&el.getClientRects().length?el.getBoundingClientRect():null; if(q==='#v'||!r) r={left:innerWidth/2-130,top:innerHeight/2-60,width:0,height:0,bottom:innerHeight/2-60,right:innerWidth/2};
+  else el.classList.add('tourHi');
+  let L=Math.min(innerWidth-270,Math.max(8,r.left)), T=r.bottom+10; if(T>innerHeight-160) T=Math.max(8,r.top-150); if(q==='#bM'||q==='#scanBtn') L=Math.max(8,r.right-260); tb.style.left=L+'px'; tb.style.top=T+'px' }
+$('tuG').onclick=()=>{tuI++; tourShow()}; $('tuS').onclick=()=>{tuI=TOUR.length; tourShow()};
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'); if(!b) return; const a=b.dataset.a;
+  if(a==='furn') furnList(); if(a==='pack') pack(); if(a==='shot') shot(); if(a==='mqr') modelQR(); if(a==='bug') bug();
+  if(a==='fhide'){holesOn=!holesOn; drawHoles(); b.dataset.uz=holesOn?'◎ Furniturani yashirish':"◎ Furniturani ko'rsatish"; applyLang()}
+  if(a==='usb'){usb=!usb; localStorage.setItem('mb-usb',usb?'1':'0'); usbLbl()}
+  if(a==='lang'){lang=lang==='ru'?'uz':'ru'; localStorage.setItem('mb-lang',lang); applyLang()}
+  if(a==='tour'){tuI=0; tourShow()}});
+$('rtK').onclick=()=>{$('bX').click(); $('rtK').classList.toggle('on',xray)};
+$('rtO').onclick=()=>{if(ruler){ruler.o=!ruler.o; $('rtO').classList.toggle('on',ruler.o)}};
+$('rtX').onclick=()=>rulerOff();
 // ---- PRISADKA CHIZMASI (detal 2D, teshiklar o'lchami bilan)
 const DRL=ALL.filter(p=>p.box);
 let D=null, drMode=0, drCorner=0, drZoom=1, drPan=[0,0], drGrp=null, drHole=null, drKrOn=true;
@@ -601,7 +681,7 @@ $('drXl').onclick=()=>{const p=D.p; let rows=[['Detal',p.id,p.nom],['O\'lcham',r
  addEventListener('resize',()=>{if(D) drawSvg()})}
 // ---- tsikl
 function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()} addEventListener('resize',rs); rs();
-show(sel); if(sel) focus(sel);
+show(sel); if(sel) focus(sel); applyLang(); if(!localStorage.getItem('mb-tour')) setTimeout(()=>{tuI=0;tourShow()},800);
 const v3=new THREE.Vector3();
 const wp=new THREE.Vector3();
 (function a(){requestAnimationFrame(a);
