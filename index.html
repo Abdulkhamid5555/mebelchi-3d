@@ -172,7 +172,9 @@ const err=m=>{$('err').style.display='flex';$('err').textContent=m;$('t').textCo
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function load(){
   if(!mid||!key) return err("Mebelchi Bro: detal yorlig'idagi QR ni pastdagi Skaner tugmasi bilan skanerlang.");
-  const r=await fetch('m/'+mid+'.bin',{cache:'no-store'}); if(!r.ok) return err('Model topilmadi.');
+  let r; for(let i=0;i<30;i++){ r=await fetch('m/'+mid+'.bin',{cache:'no-store'}); if(r.ok) break;
+    err("Model hali joylanmoqda, kuting... (yangi yuklangan model 1-2 daqiqada chiqadi)"); await new Promise(z=>setTimeout(z,8000)) }
+  if(!r.ok) return err('Model topilmadi.'); $('err').style.display='none';
   const buf=new Uint8Array(await r.arrayBuffer());
   let plain; try{ const k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']);
     plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12)); }catch(e){return err("Kalit noto'g'ri, havolani tekshiring.")}
