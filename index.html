@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mebelchi Bro 3D</title>
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#e9eef3;color:#1d2733}
+  #v{position:fixed;inset:0}
+  #top{position:fixed;left:0;right:0;top:0;padding:10px 12px;background:rgba(255,255,255,.92);box-shadow:0 1px 6px rgba(0,0,0,.12);z-index:2}
+  #top h1{font-size:16px;margin:0}
+  #top .s{font-size:12px;color:#5b6b7b;margin-top:2px}
+  #card{position:fixed;left:10px;right:10px;bottom:10px;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:2;display:none;max-width:460px}
+  #card .id{font-size:22px;font-weight:700;color:#d23b2a}
+  #card .n{font-size:15px;font-weight:600;margin:2px 0 6px}
+  #card table{font-size:13px;border-collapse:collapse}
+  #card td{padding:2px 10px 2px 0;vertical-align:top}
+  #card td:first-child{color:#6b7b8b}
+  #btns{position:fixed;right:10px;top:64px;display:flex;flex-direction:column;gap:6px;z-index:2}
+  #btns button{border:0;border-radius:8px;padding:8px 10px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.18);font-size:13px}
+  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px}
+  #list{position:fixed;right:10px;top:150px;bottom:10px;width:250px;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:12px;display:none;z-index:3}
+  #list div{padding:5px 8px;border-bottom:1px solid #eef;cursor:pointer}
+  #list div:hover{background:#f3f6fa}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="v"></div>
+<div id="top"><h1 id="t">Yuklanmoqda...</h1><div class="s" id="s"></div></div>
+<div id="btns"><button id="bAll">Hammasi</button><button id="bExp">Fasadsiz</button><button id="bList">Ro'yxat</button></div>
+<div id="list"></div>
+<div id="card"><div class="id" id="cid"></div><div class="n" id="cn"></div><table id="ct"></table></div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const q=new URLSearchParams(location.search), h=new URLSearchParams(location.hash.slice(1));
+const mid=q.get('m'), key=h.get('k'); let sel=q.get('d')||h.get('d');
+const err=m=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=m;document.getElementById('t').textContent='Mebelchi Bro'};
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function load(){
+  if(!mid||!key) return err("Havola to'liq emas. QR ni qayta skanerlang.");
+  const r=await fetch('m/'+mid+'.bin',{cache:'no-store'}); if(!r.ok) return err('Model topilmadi.');
+  const buf=new Uint8Array(await r.arrayBuffer());
+  let plain; try{ const k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']);
+    plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12)); }catch(e){return err("Kalit noto'g'ri, havolani tekshiring.")}
+  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+  return JSON.parse(txt);
+}
+const M=await load(); if(M){
+document.getElementById('t').textContent=M.nom;
+document.getElementById('s').textContent=(M.parts.length+M.extra.length)+' detal';
+const W=document.getElementById('v'), R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); W.appendChild(R.domElement);
+const S=new THREE.Scene(); S.background=new THREE.Color(0xe9eef3);
+const C=new THREE.PerspectiveCamera(40,1,10,100000), O=new OrbitControls(C,R.domElement); O.enableDamping=true;
+S.add(new THREE.HemisphereLight(0xffffff,0x8899aa,1.1)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(3000,5000,4000); S.add(dl);
+const col=p=>/ХДФ|HDF/.test(p.mat)?0xc9b38a:(/fasad/i.test(p.nom)?0x2b2b2b:0x4a4a4a);
+const meshes=[], bb=new THREE.Box3();
+for(const p of M.parts){const [x0,x1,y0,y1,z0,z1]=p.box;
+  const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0), m=new THREE.MeshStandardMaterial({color:col(p),roughness:.7,transparent:true,opacity:1});
+  const o=new THREE.Mesh(g,m); o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2); o.userData=p;
+  o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x999999})));
+  S.add(o); meshes.push(o); bb.expandByObject(o);}
+const ctr=bb.getCenter(new THREE.Vector3()), sz=bb.getSize(new THREE.Vector3()).length();
+O.target.copy(ctr); C.position.set(ctr.x+sz*.35,ctr.y+sz*.45,ctr.z+sz*.8);
+let hideF=false;
+function show(id){
+  sel=id; const p=M.parts.find(x=>x.id===id)||M.extra.find(x=>x.id===id);
+  for(const o of meshes){const on=!id||o.userData.id===id;
+    o.material.color.set(o.userData.id===id?0xe8432f:col(o.userData)); o.material.opacity=on?1:0.12; o.material.depthWrite=on;
+    o.visible=!(hideF&&/fasad/i.test(o.userData.nom)&&o.userData.id!==id);}
+  const c=document.getElementById('card');
+  if(!p){c.style.display='none';return}
+  c.style.display='block'; document.getElementById('cid').textContent=p.id; document.getElementById('cn').textContent=p.nom;
+  const rows=[["O'lcham",p.a+' x '+p.b+(p.t?' x '+p.t:'')],['Korpus',p.cab||'-'],['Material/list',p.list||p.mat||'-'],['Kromka',p.kromka||'-']];
+  if(!M.parts.includes(p)) rows.push(['3D',"bu detal 3D modelda yo'q (korpusdan tashqari)"]);
+  document.getElementById('ct').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  const o=meshes.find(o=>o.userData.id===id); if(o){O.target.copy(o.position);C.position.set(o.position.x+1300,o.position.y+1100,o.position.z+2300);}
+}
+const ray=new THREE.Raycaster(), mv=new THREE.Vector2(); let down;
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{ if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6) return;
+  mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1); ray.setFromCamera(mv,C);
+  const hit=ray.intersectObjects(meshes.filter(o=>o.visible&&o.material.opacity>.5),false)[0]; show(hit?hit.object.userData.id:null);});
+document.getElementById('bAll').onclick=()=>{show(null);O.target.copy(ctr)};
+document.getElementById('bExp').onclick=e=>{hideF=!hideF;e.target.textContent=hideF?'Fasad bilan':'Fasadsiz';show(sel)};
+const L=document.getElementById('list');
+L.innerHTML=[...M.parts,...M.extra].sort((a,b)=>a.id.localeCompare(b.id)).map(p=>'<div data-id="'+p.id+'"><b>'+p.id+'</b> '+p.nom+' '+p.a+'x'+p.b+'</div>').join('');
+L.onclick=e=>{const d=e.target.closest('div[data-id]'); if(d){show(d.dataset.id);L.style.display='none'}};
+document.getElementById('bList').onclick=()=>L.style.display=L.style.display==='block'?'none':'block';
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()} addEventListener('resize',rs); rs();
+show(sel); (function a(){requestAnimationFrame(a);O.update();R.render(S,C)})();
+}
+</script>
+</body>
+</html>
