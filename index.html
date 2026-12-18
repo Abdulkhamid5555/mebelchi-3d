@@ -19,10 +19,19 @@
   #menu{position:fixed;right:8px;top:52px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:8;display:none;min-width:220px;overflow:hidden}
   #menu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:11px 14px;font-size:14px;border-bottom:1px solid #f0f2f5}
   #menu button:disabled{color:#aab}
-  #card{position:fixed;left:8px;bottom:8px;right:8px;max-width:440px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:4;display:none}
+  #card{position:fixed;left:8px;bottom:8px;right:8px;max-width:440px;background:rgba(255,255,255,.96);border-radius:14px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.18);z-index:4;display:none}
   #card .hd{display:flex;align-items:baseline;gap:8px}
-  #card .id{font-size:20px;font-weight:700;color:#e8432f}
-  #card .k{font-size:11px;background:#ff8a1f;color:#fff;border-radius:6px;padding:2px 6px}
+  #card .hd{align-items:center}
+  #card .id{font-size:13px;font-weight:700;color:#fff;background:#ff8a1f;border-radius:6px;padding:2px 7px}
+  #card .sz{font-size:13px;color:#1f6feb;font-weight:600;white-space:nowrap}
+  #card .info{border:2px solid #ff8a1f;color:#ff8a1f;background:#fff;border-radius:50%;width:26px;height:26px;font-weight:700;padding:0;flex:none}
+  #card .det{display:none;margin-top:6px}
+  #card.open .det{display:block}
+  #card .tb{display:flex;gap:8px;margin-top:7px}
+  #card .tb button{position:relative;border:0;border-radius:10px;width:42px;height:38px;font-size:17px;background:#eef3f8}
+  #card .tb button.on{background:#ff8a1f;color:#fff}
+  #card .tb .bd{position:absolute;top:-6px;right:-6px;background:#1f2937;color:#fff;font-size:10px;border-radius:9px;padding:1px 5px}
+  #card .k{font-size:14px;font-weight:700}
   #card .n{font-size:14px;font-weight:600;margin:2px 0 4px}
   #card table{font-size:12.5px;border-collapse:collapse}
   #card td{padding:1px 10px 1px 0;vertical-align:top}
@@ -86,8 +95,9 @@
   <button data-a="help">? Yo'riqnoma</button>
 </div>
 <div id="panel"><div class="ph"><input id="q" placeholder="Qidirish: kod yoki nom..."><button class="ib" id="fNot">Kesilmagan</button></div><div id="prog"></div><div class="pb" id="pl"></div></div>
-<div id="card"><div class="hd"><span class="id" id="cid"></span><span class="k" id="ck"></span></div><div class="n" id="cn"></div><table id="ct"></table>
-  <div class="acts"><button id="aIso">Alohida</button><button id="aZoom">Yaqinlashtir</button><button id="aDone">Kesildi</button><button id="aClose">✕</button></div></div>
+<div id="card"><div class="hd"><span class="id" id="cid"></span><span class="k" id="ck"></span><span class="sz" id="csz"></span><button class="info" id="aInfo" title="Batafsil">i</button><span style="flex:1"></span><button class="ib" id="aClose">✕</button></div>
+  <div class="tb"><button id="aHol" title="Prisadka (teshiklar)">◎<span class="bd" id="hCnt">0</span></button><button id="aIso" title="Alohida">⬚</button><button id="aZoom" title="Yaqinlashtir">⊕</button><button id="aFas" title="Fasadlarni yashirish">Ф</button><button id="aDone" title="Kesildi">✓</button></div>
+  <div class="det"><div class="n" id="cn"></div><table id="ct"></table></div></div>
 <div id="spec"></div>
 <div id="asm"><button class="ib" id="asP">◀</button><button class="ib" id="asPlay">▶</button><button class="ib" id="asN">▶|</button><input type="range" id="asR" min="0" value="0"><span class="t" id="asT"></span><button class="ib" id="asX">✕</button></div>
 <div id="rulerTip">Chizg'ich: 1-nuqtani bosing</div>
@@ -181,7 +191,7 @@ function home(){O.target.copy(ctr); C.position.set(ctr.x+sz*.35,ctr.y+sz*.45,ctr
 // teshik/furnitura nuqtalari
 const holeG=new THREE.Group(); holeG.visible=false; S.add(holeG);
 for(const f of furn){const s=new THREE.Mesh(new THREE.SphereGeometry(6,10,8),new THREE.MeshBasicMaterial({color:0x2f8cff})); s.position.set(...f.pos); holeG.add(s)}
-if(!furn.length){$('mHoles').disabled=true;$('mHoles').textContent="• Teshiklar: bu faylda ma'lumot yo'q"}
+if(!ALL.some(p=>p.holes&&p.holes.length)){$('mHoles').disabled=true;$('mHoles').textContent="• Teshiklar: bu faylda ma'lumot yo'q"}
 // ---- holat
 let xray=false, iso=false, hideF=false, asmN=null;
 const CK='mb-chk-'+mid; let done=new Set(JSON.parse(localStorage.getItem(CK)||'[]'));
@@ -199,24 +209,41 @@ function paint(){
     o.visible=vis;
     const ghost=(!!sel&&!me&&asmN===null)||(xray&&!me);
     o.material.color.set(me?0xff8a1f:(done.has(p.id)?0x2f9d62:col(p)));
-    o.material.opacity=ghost?(xray?0.0:0.12):1; o.material.depthWrite=!ghost;
-    p.edge.material.color.set(me?0xd96b00:0x7a8390); p.edge.material.opacity=ghost?(xray?0.6:0.3):1;
+    o.material.opacity=ghost?0.0:(me&&sel&&!iso?0.55:1); o.material.depthWrite=!ghost;
+    p.edge.material.color.set(me?0xd96b00:0x7a8390); p.edge.material.opacity=ghost?0.45:1;
   }
 }
 function card(p){
   const c=$('card');
   if(!p){c.style.display='none';document.body.classList.remove('cardup');return}
   c.style.display='block'; document.body.classList.add('cardup');
-  $('cid').textContent=p.id; $('ck').textContent=p.kind||''; $('cn').textContent=p.nom;
+  $('cid').textContent=p.id; $('ck').textContent=p.kind||'Detal'; $('csz').textContent='· '+p.a+' × '+p.b+(p.t?' × '+p.t:''); $('cn').textContent=p.nom;
+  const nh=(p.holes||[]).length; $('hCnt').textContent=nh; $('aHol').classList.toggle('on',holesOn&&nh>0); $('aFas').classList.toggle('on',hideF);
   const rows=[["O'lcham",p.a+' x '+p.b+(p.t?' x '+p.t:'')],['Korpus',p.cab||'-'],['Material/list',p.list||p.mat||'-'],['Kromka',p.kromka||'-']];
   if(!p.box) rows.push(['3D',"bu detal 3D modelda yo'q"]);
   $('ct').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
-  $('aDone').textContent=done.has(p.id)?'✓ Kesilgan':'Kesildi'; $('aDone').className=done.has(p.id)?'done':'';
-  $('aIso').textContent=iso?'Hammasi':'Alohida';
+  $('aDone').className=done.has(p.id)?'on':''; $('aDone').title=done.has(p.id)?'Kesilgan (bekor qilish)':'Kesildi deb belgilash';
+  $('aIso').classList.toggle('on',iso); rows.push(['Prisadka',nh?nh+' ta teshik':"ma'lumot yo'q"]);
+  $('ct').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+}
+let holesOn=true; const selHoles=new THREE.Group(); selHoles.renderOrder=10; S.add(selHoles);
+function drawHoles(){
+  selHoles.clear(); if(!holesOn) return;
+  const L0=xray?ALL.filter(p=>p.holes&&p.holes.length&&(!iso||p.id===sel)&&!(hideF&&isF(p)&&p.id!==sel)):ALL.filter(p=>p.id===sel&&p.holes);
+  for(const p of L0) holesOf(p,p.id===sel);
+}
+function holesOf(p,me){
+  const up=new THREE.Vector3(0,1,0);
+  for(const h of p.holes){const [x,y,z,r,d,dx,dy,dz]=h; const L=Math.max(d,2);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(r,1.5),Math.max(r,1.5),L,16),new THREE.MeshBasicMaterial({color:me?0x2f8cff:0x7fb2f0,depthTest:false,transparent:true,opacity:me?.95:.6}));
+    const dir=new THREE.Vector3(dx,dy,dz); if(dir.lengthSq()<.5) dir.set(0,1,0); dir.normalize();
+    m.quaternion.setFromUnitVectors(up,dir); m.position.set(x+dx*L/2,y+dy*L/2,z+dz*L/2); m.renderOrder=10; selHoles.add(m);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(Math.max(r,1.5),Math.max(r,1.5)+1.5,20),new THREE.MeshBasicMaterial({color:me?0x0b4fb3:0x4a7fc0,depthTest:false,side:THREE.DoubleSide,transparent:true,opacity:me?1:.6}));
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir); ring.position.set(x,y,z); ring.renderOrder=11; selHoles.add(ring)}
 }
 function show(id){
   sel=id||null; if(!sel) iso=false;
-  paint(); card(ALL.find(x=>x.id===sel));
+  paint(); card(ALL.find(x=>x.id===sel)); drawHoles();
   if(sel) history.replaceState(null,'',location.pathname+'?m='+mid+'&d='+sel+location.hash);
 }
 function focus(id,close){const o=meshes.find(o=>o.userData.id===id); if(!o) return;
@@ -245,11 +272,14 @@ function rulerPick(pt){
 }
 function rulerOff(){ruler=null;$('rulerTip').style.display='none';rl.clear();lbls.forEach(l=>l.el.remove());lbls.length=0}
 // ---- tugmalar
-$('bX').onclick=()=>{xray=!xray;$('bX').classList.toggle('on',xray);paint()};
+$('bX').onclick=()=>{xray=!xray;$('bX').classList.toggle('on',xray);paint();drawHoles()};
 $('bL').onclick=()=>togglePanel();
 $('bM').onclick=()=>{$('menu').style.display=$('menu').style.display==='block'?'none':'block'};
-$('aIso').onclick=()=>{iso=!iso;paint();card(ALL.find(x=>x.id===sel));if(iso)focus(sel,true)};
+$('aIso').onclick=()=>{iso=!iso;paint();drawHoles();card(ALL.find(x=>x.id===sel));if(iso)focus(sel,true)};
 $('aZoom').onclick=()=>focus(sel,true);
+$('aInfo').onclick=()=>$('card').classList.toggle('open');
+$('aHol').onclick=()=>{holesOn=!holesOn;drawHoles();card(ALL.find(x=>x.id===sel))};
+$('aFas').onclick=()=>{hideF=!hideF;$('mF').textContent=hideF?"▣ Fasadlarni ko'rsatish":'▢ Fasadlarni yashirish';paint();drawHoles();card(ALL.find(x=>x.id===sel))};
 $('aDone').onclick=()=>{done.has(sel)?done.delete(sel):done.add(sel);saveDone();card(ALL.find(x=>x.id===sel));renderList();paint()};
 $('aClose').onclick=()=>show(null);
 $('menu').onclick=e=>{const b=e.target.closest('button[data-a]'); if(!b||b.disabled) return; $('menu').style.display='none'; const a=b.dataset.a;
@@ -257,7 +287,7 @@ $('menu').onclick=e=>{const b=e.target.closest('button[data-a]'); if(!b||b.disab
   if(a==='list'){togglePanel(true)}
   if(a==='spec'){openSpec()}
   if(a==='ruler'){ if(ruler){rulerOff()} else {show(null);ruler={a:null};$('rulerTip').style.display='block';$('rulerTip').textContent="Chizg'ich: 1-nuqtani bosing (o'chirish: menyudan yana bosing)"} }
-  if(a==='holes'){holeG.visible=!holeG.visible; if(holeG.visible&&!xray)$('bX').click()}
+  if(a==='holes'){holesOn=true; if(!xray)$('bX').click(); else drawHoles()}
   if(a==='asm'){startAsm()}
   if(a==='fasad'){hideF=!hideF;$('mF').textContent=hideF?"▣ Fasadlarni ko'rsatish":'▢ Fasadlarni yashirish';paint()}
   if(a==='help'){$('help').style.display='flex'}
@@ -290,7 +320,7 @@ function openSpec(){
 }
 // ---- 3D yig'ish
 let asmT=null;
-function asmSet(n){asmN=Math.max(0,Math.min(ORDER.length,n)); $('asR').value=asmN; const o=ORDER[asmN-1]; $('asT').textContent=asmN+'/'+ORDER.length+(o?' · '+o.userData.id:''); sel=o?o.userData.id:null; paint(); card(null)}
+function asmSet(n){selHoles.clear();asmN=Math.max(0,Math.min(ORDER.length,n)); $('asR').value=asmN; const o=ORDER[asmN-1]; $('asT').textContent=asmN+'/'+ORDER.length+(o?' · '+o.userData.id:''); sel=o?o.userData.id:null; paint(); card(null)}
 function startAsm(){show(null);$('panel').style.display='none';$('asm').style.display='flex';$('asR').max=ORDER.length;asmSet(0)}
 $('asR').oninput=e=>asmSet(+e.target.value); $('asP').onclick=()=>asmSet(asmN-1); $('asN').onclick=()=>asmSet(asmN+1);
 $('asPlay').onclick=()=>{ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} if(asmN>=ORDER.length)asmSet(0);
