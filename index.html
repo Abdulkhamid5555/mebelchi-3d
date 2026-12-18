@@ -114,6 +114,11 @@
   #tour .tb3 .ib{background:#3a3d44;color:#fff} #tour .tb3 .ib.on{background:#ff8a1f}
   .tourHi{outline:3px solid #ff8a1f!important;outline-offset:3px;border-radius:10px;position:relative;z-index:13}
   #rulerTip button{border:0;border-radius:7px;padding:4px 8px;margin-left:6px;font-size:12px;background:#3a3d44;color:#fff} #rulerTip button.on{background:#ff8a1f}
+  #cube{position:fixed;right:8px;top:54px;width:84px;height:84px;z-index:3;cursor:pointer}
+  #arv{position:fixed;inset:0;background:#f2f4f7;z-index:11;display:none}
+  #arv model-viewer{width:100%;height:100%} #arv .x{position:absolute;right:12px;top:12px;z-index:2}
+  #arv .arb{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border:0;border-radius:28px;padding:14px 22px;background:#1f6feb;color:#fff;font-size:16px;font-weight:700}
+  #arv .msg{position:absolute;left:0;right:0;top:16px;text-align:center;font-size:13px;color:#556;padding:0 70px}
   #help{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
   #help div{background:#fff;border-radius:12px;padding:16px;max-width:460px;font-size:14px;line-height:1.45}
   #scanBtn{position:fixed;right:12px;bottom:14px;z-index:5;border:0;border-radius:28px;padding:13px 17px;background:#1f6feb;color:#fff;font-size:15px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.3)}
@@ -135,7 +140,8 @@
   <button class="ib" id="bL">Ro'yxat</button>
   <button class="ib" id="bM">☰</button>
 </div>
-<div id="tl"><button id="tBlk" title="Korpusni tanlash (blok)">▣</button><button id="tOpen" title="Ochilishini ko'rsatish (eshik, tortma)">⇆</button><button id="tHide" title="Tanlanganni yashirish">◌</button><button id="tCli" title="Mijoz ko'rinishi">👁</button></div>
+<div id="cube"></div><div id="arv"><div class="msg" id="arMsg"></div><button class="ib x" id="arX">✕ Yopish</button></div>
+<div id="tl"><button id="tScan" title="Skaner (kamera)">📷</button><button id="tBlk" title="Korpusni tanlash (blok)">▦</button><button id="tHide" title="Tanlangan detalni yashirish">👁</button><button id="tOpen" title="Ochilishini ko'rsatish (eshik, tortma)">⇆</button><button id="tCli" title="Mijoz ko'rinishi">👤</button></div>
 <div id="menu">
   <button data-a="center">⌖ Markazga</button>
   <button data-a="list">☰ Detallar ro'yxati va chek-list</button>
@@ -144,6 +150,9 @@
   <button data-a="holes" id="mHoles">• Teshiklar / furnitura</button>
   <button data-a="asm">▶ 3D yig'ish</button>
   <button data-a="fasad" id="mF">▢ Fasadlarni yashirish</button>
+  <button data-a="real" id="mReal">✨ Realistik ko'rinish</button>
+  <button data-a="ar">📱 AR: xonada ko'rish</button>
+  <button data-a="files" id="mFiles">📎 Biriktirilgan fayllar</button>
   <button data-a="furn">🔩 Furnitura ro'yxati</button>
   <button data-a="fhide" id="mFh">◎ Furniturani yashirish</button>
   <button data-a="pack">📦 Qadoqlash</button>
@@ -219,6 +228,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), h=new URLSearchParams(location.hash.slice(1));
 const mid=q.get('m'), key=h.get('k'); let sel=q.get('d')||h.get('d');
@@ -464,14 +474,14 @@ function startAsm(ci){
   $('asC').value=ci; for(const o of meshes) o.position.copy(o.userData.base);
   A=buildAsm(CABS[ci]); root.position.set(0,0,0); root.rotation.set(-Math.PI/2,0,0); root.updateMatrixWorld(true);
   const wb=new THREE.Box3(); for(const o of A.list) wb.expandByObject(o); const wc=wb.getCenter(new THREE.Vector3());
-  root.position.set(-wc.x,-wb.min.y,-wc.z); root.updateMatrixWorld(true); floor.visible=true;
+  root.position.set(-wc.x,-wb.min.y,-wc.z); root.updateMatrixWorld(true); floor.visible=true; floor.position.y=0;
   const d=Math.max(1400,A.s.length()*1.5); O.target.set(0,A.s.z*.3,0); C.position.set(d*.55,d*.85,d*.75);
   $('asm').style.display='flex'; $('asmP').style.display='block'; $('asR').max=A.list.length; asmN=0; asmSet(0,true);
 }
 function stopAsm(){ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶'}
   if(A) for(const o of A.list) o.position.copy(o.userData.base); A=null; anim=null; asmN=null; sel=null;
   root.rotation.set(0,0,0); root.position.set(0,0,0); floor.visible=false; $('albl').style.display='none';
-  $('asm').style.display='none'; $('asmP').style.display='none'; for(const o of meshes) o.castShadow=true; paint(); drawHoles(); home()}
+  $('asm').style.display='none'; $('asmP').style.display='none'; for(const o of meshes) o.castShadow=true; paint(); drawHoles(); home(); if(real) setReal(true)}
 $('asC').onchange=e=>startAsm(+e.target.value);
 $('asR').oninput=e=>asmSet(+e.target.value,true); $('asP').onclick=()=>asmSet(asmN-1); $('asN').onclick=()=>asmSet(asmN+1);
 $('asPlay').onclick=()=>{ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} if(asmN>=A.list.length)asmSet(0,true);
@@ -488,6 +498,7 @@ function selBlk(c){ blk=c; sel=null; paint(); drawHoles();
   $('cn').textContent=c; $('hCnt').textContent=L.reduce((a,o)=>a+((o.userData.holes||[]).length),0);
   $('ct').innerHTML='<tr><td>Detallar</td><td>'+L.length+' ta</td></tr><tr><td>Fasad</td><td>'+L.filter(o=>isF(o.userData)).length+' ta</td></tr><tr><td>Kesilgan</td><td>'+L.filter(o=>done.has(o.userData.id)).length+' / '+L.length+'</td></tr>';
 }
+$('tScan').onclick=()=>$('scanBtn').click();
 $('tBlk').onclick=()=>{blkMode=!blkMode; $('tBlk').classList.toggle('on',blkMode); if(blkMode&&sel){const p=ALL.find(x=>x.id===sel); selBlk(p&&p.cab||'-')} else if(!blkMode){blk=null; show(null)}};
 const _focus=focus; focus=function(id,close){ if(blk){const L=meshes.filter(o=>(o.userData.cab||'-')===blk), b=new THREE.Box3(); L.forEach(o=>b.expandByObject(o));
   const c=b.getCenter(new THREE.Vector3()), d=Math.max(900,b.getSize(new THREE.Vector3()).length()*(close?1.3:2)); O.target.copy(c); C.position.set(c.x+d*.45,c.y+d*.4,c.z+d*.8); return} _focus(id,close)};
@@ -556,7 +567,7 @@ function applyLang(){ const tr=lang==='ru'; document.querySelectorAll('button,#q
 // muammo haqida xabar: bot orqali egasiga yetadi
 function bug(){ const id=sel||'0'; location.href='https://t.me/mebelchi_bro_bot?start=m_'+mid+'_'+id }
 // tanishtiruv (5 qadam)
-const TOUR=[["Detalni bosing","Modeldagi istalgan detalni bosing: pastda kod, o'lcham va tugmalar chiqadi.",'#v'],["Prisadka","◎ tugmasi: detalning teshiklar chizmasi, o'lchamlari bilan.",'#aHol'],["Korpus va ochilish","▣ butun korpusni tanlaydi, ⇆ eshik va tortmalarni ochadi, ◌ yashiradi, 👁 mijoz ko'rinishi.",'#tl'],["Menyu","☰ ichida: ro'yxat va chek-list, spetsifikatsiya, chizg'ich, 3D yig'ish, furnitura, qadoqlash.",'#bM'],["Skaner","📷 Skaner: detal yorlig'idagi QR ni skanerlang, detal shu zahoti ajraladi.",'#scanBtn']];
+const TOUR=[["Detalni bosing","Modeldagi istalgan detalni bosing: pastda kod, o'lcham va tugmalar chiqadi.",'#v'],["Prisadka","◎ tugmasi: detalning teshiklar chizmasi, o'lchamlari bilan.",'#aHol'],["Korpus va ochilish","📷 skaner, ▦ butun korpusni tanlaydi, 👁 tanlangan detalni yashiradi, ⇆ eshik va tortmalarni ochadi, 👤 mijoz ko'rinishi.",'#tl'],["Menyu","☰ ichida: ro'yxat va chek-list, spetsifikatsiya, chizg'ich, 3D yig'ish, furnitura, qadoqlash.",'#bM'],["Skaner","📷 Skaner: detal yorlig'idagi QR ni skanerlang, detal shu zahoti ajraladi.",'#scanBtn']];
 let tuI=0; function tourShow(){ document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi')); if(tuI>=TOUR.length){$('tour').style.display='none'; localStorage.setItem('mb-tour','1'); return}
   const [t,x,q]=TOUR[tuI], el=document.querySelector(q); $('tour').style.display='block'; $('tuT').textContent=t; $('tuX').textContent=x; $('tuN').textContent=(tuI+1)+' / '+TOUR.length;
   const tb=document.querySelector('#tour .tb3'); let r=el&&el.getClientRects().length?el.getBoundingClientRect():null; if(q==='#v'||!r) r={left:innerWidth/2-130,top:innerHeight/2-60,width:0,height:0,bottom:innerHeight/2-60,right:innerWidth/2};
@@ -572,6 +583,53 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'
 $('rtK').onclick=()=>{$('bX').click(); $('rtK').classList.toggle('on',xray)};
 $('rtO').onclick=()=>{if(ruler){ruler.o=!ruler.o; $('rtO').classList.toggle('on',ruler.o)}};
 $('rtX').onclick=()=>rulerOff();
+// ---- KO'RINISH KUBI
+const CR=new THREE.WebGLRenderer({antialias:true,alpha:true}); CR.setPixelRatio(Math.min(devicePixelRatio,2)); CR.setSize(84,84); $('cube').appendChild(CR.domElement);
+const CS=new THREE.Scene(), CC=new THREE.OrthographicCamera(-1.75,1.75,1.75,-1.75,0.1,10);
+const faceTex=t=>{const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle='#f6f8fb'; g.fillRect(0,0,128,128); g.strokeStyle='#8f9cab'; g.lineWidth=5; g.strokeRect(3,3,122,122); g.fillStyle='#2b3440'; g.font='bold 28px system-ui,Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,66); const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; return tx};
+const CFN=["O'NG","CHAP","TEPA","PAST","OLD","ORQA"], CFD=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const vcube=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),CFN.map(t=>new THREE.MeshBasicMaterial({map:faceTex(t)}))); CS.add(vcube);
+CS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.01,2.01,2.01)),new THREE.LineBasicMaterial({color:0x66717e})));
+CR.domElement.addEventListener('click',e=>{const r=CR.domElement.getBoundingClientRect(), v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1), rc=new THREE.Raycaster(); rc.setFromCamera(v,CC);
+  const h=rc.intersectObject(vcube)[0]; if(!h) return; const f=CFD[h.face.materialIndex], d=C.position.distanceTo(O.target);
+  C.position.set(O.target.x+f[0]*d, O.target.y+f[1]*d, O.target.z+f[2]*d+(f[1]?d*0.002:0)); O.update()});
+function cubeRender(){const dir=new THREE.Vector3().subVectors(C.position,O.target).normalize(); CC.position.copy(dir).multiplyScalar(4); CC.up.copy(C.up); CC.lookAt(0,0,0); CR.render(CS,CC)}
+// ---- REALISTIK KO'RINISH (xona yorug'ligi, yumshoq soya, ACES)
+let real=false, envT=null;
+function setReal(on){ real=on; if(on&&!envT){const pm=new THREE.PMREMGenerator(R); envT=pm.fromScene(new RoomEnvironment(),0.04).texture}
+  S.environment=on?envT:null; R.toneMapping=on?THREE.ACESFilmicToneMapping:THREE.NoToneMapping; R.toneMappingExposure=on?1.05:1; R.shadowMap.type=THREE.PCFSoftShadowMap;
+  S.background=new THREE.Color(on?0xdde2e8:0xe9eef3);
+  for(const o of meshes){o.material.roughness=on?(isH(o.userData)?0.85:(isF(o.userData)?0.35:0.55)):0.7; o.material.envMapIntensity=on?0.9:1; o.material.needsUpdate=true; o.userData.edge.visible=!on}
+  if(!A){ floor.visible=on; const b=new THREE.Box3(); meshes.forEach(o=>b.expandByObject(o)); floor.position.y=on?b.min.y-0.5:0;
+    const L=b.getSize(new THREE.Vector3()).length(); Object.assign(dl.shadow.camera,{left:-L,right:L,top:L,bottom:-L,far:L*6}); dl.shadow.camera.updateProjectionMatrix();
+    dl.position.set(ctr.x+L*.4,ctr.y+L*1.2,ctr.z+L*.9); dl.target.position.copy(ctr); S.add(dl.target) }
+  dl.intensity=on?1.4:1.2; $('mReal').dataset.uz=on?"✨ Oddiy ko'rinish":"✨ Realistik ko'rinish"; applyLang() }
+// ---- AR: GLB yasab, model-viewer orqali telefonda xonaga qo'yish
+async function ar(){ $('arv').style.display='block'; $('arMsg').textContent="Tayyorlanmoqda...";
+  try{
+    const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');
+    const g=new THREE.Group(); for(const o of meshes){ if(!o.visible||o.material.opacity<.5) continue;
+      const m=new THREE.Mesh(o.geometry,new THREE.MeshStandardMaterial({color:col(o.userData),roughness:.6})); m.position.copy(o.position); m.quaternion.copy(o.quaternion); g.add(m)}
+    const b=new THREE.Box3().setFromObject(g); g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
+    const w=new THREE.Group(); w.scale.setScalar(0.001); w.add(g);
+    const glb=await new GLTFExporter().parseAsync(w,{binary:true}); const url=URL.createObjectURL(new Blob([glb],{type:'model/gltf-binary'}));
+    if(!customElements.get('model-viewer')) await new Promise((ok,no)=>{const sc=document.createElement('script'); sc.type='module'; sc.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js'; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc)});
+    $('arv').querySelector('model-viewer')?.remove();
+    const mv=document.createElement('model-viewer'); mv.setAttribute('src',url); mv.setAttribute('ar',''); mv.setAttribute('ar-modes','webxr scene-viewer quick-look'); mv.setAttribute('camera-controls',''); mv.setAttribute('shadow-intensity','1'); mv.setAttribute('ar-scale','fixed');
+    mv.innerHTML='<button slot="ar-button" class="arb">📱 Xonaga qo\'yish</button>'; $('arv').appendChild(mv);
+    $('arMsg').textContent="Haqiqiy o'lchamda (1:1). Telefonda \"Xonaga qo'yish\" ni bosing va kamerani polga qarating. Kompyuterda faqat 3D ko'rinadi.";
+  }catch(e){ $('arMsg').textContent="AR tayyorlanmadi: "+e.message }}
+$('arX').onclick=()=>{$('arv').style.display='none'};
+// ---- BIRIKTIRILGAN FAYLLAR (model kaliti bilan shifrlangan)
+async function getFile(f){ const r=await fetch(f.f,{cache:'no-store'}); const buf=new Uint8Array(await r.arrayBuffer());
+  const k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']); const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([pl])); a.download=f.n; a.click()}
+function filesList(){ const F=M.files||[];
+  overlay('Biriktirilgan fayllar', F.length?'<table><tr><th>Fayl</th><th>Hajmi</th><th></th></tr>'+F.map((f,i)=>'<tr><td>'+f.n+'</td><td>'+(f.s>1e6?(f.s/1e6).toFixed(1)+' MB':Math.ceil(f.s/1024)+' KB')+'</td><td><button class="ib" data-fi="'+i+'">⬇ Yuklab olish</button></td></tr>').join('')+'</table><p style="color:#778;font-size:12px">Fayl qo\'shish: botdagi "Model saqlandi" xabariga javob qilib fayl tashlang.</p>'
+    :'<p>Bu modelga fayl biriktirilmagan. Qo\'shish: botdagi "Model saqlandi" xabariga javob qilib fayl tashlang.</p>');
+  $('spec').querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>getFile(F[+b.dataset.fi]))}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'); if(!b) return; const a=b.dataset.a;
+  if(a==='real') setReal(!real); if(a==='ar') ar(); if(a==='files') filesList()});
 // ---- PRISADKA CHIZMASI (detal 2D, teshiklar o'lchami bilan)
 const DRL=ALL.filter(p=>p.box);
 let D=null, drMode=0, drCorner=0, drZoom=1, drPan=[0,0], drGrp=null, drHole=null, drKrOn=true;
@@ -686,7 +744,7 @@ const v3=new THREE.Vector3();
 const wp=new THREE.Vector3();
 (function a(){requestAnimationFrame(a);
   if(anim){const t=Math.min(1,(performance.now()-anim.t0)/650), e=1-Math.pow(1-t,3); anim.o.position.copy(anim.o.userData.base).addScaledVector(anim.off,1-e); if(t>=1) anim=null}
-  O.update();R.render(S,C);
+  O.update();R.render(S,C); cubeRender();
   const lb=$('albl'); if(A&&asmN>0){const o=A.list[asmN-1]; o.getWorldPosition(wp); wp.project(C); lb.style.display=wp.z<1?'block':'none'; lb.textContent=o.userData.nom; lb.style.left=((wp.x+1)/2*innerWidth)+'px'; lb.style.top=((1-wp.y)/2*innerHeight)+'px'} else lb.style.display='none';
   for(const l of lbls){v3.copy(l.p).project(C); l.el.style.left=((v3.x+1)/2*innerWidth)+'px'; l.el.style.top=((1-v3.y)/2*innerHeight)+'px'; l.el.style.display=v3.z<1?'block':'none'}})();
 }
