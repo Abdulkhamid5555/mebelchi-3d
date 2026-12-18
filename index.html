@@ -131,7 +131,8 @@
   @media print{#v,#top,#card,#panel,#menu,#scanBtn,#asm,#asmP,.bar{display:none!important} #spec{position:static;display:block!important;overflow:visible}}
 
   /* ===== Mebelchi Bro o'z uslubi ===== */
-  html,body{background:#1b1f24}
+  html,body{background:#1b1f24;overscroll-behavior:none;position:fixed;inset:0;width:100%;height:100%}
+  #v,#v canvas,#cube,#dock,#top{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #top{background:linear-gradient(90deg,#14171b,#1f252c);color:#e8edf2;box-shadow:0 2px 12px rgba(0,0,0,.35);padding:8px 14px}
   #top h1{font-size:15px;letter-spacing:.02em} #top .s{color:#8fa1b3}
   #top .tt:before{content:'MB';float:left;width:34px;height:34px;margin-right:10px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#0e7490);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;line-height:34px;text-align:center}
@@ -264,6 +265,15 @@
     msg.textContent="Bu QR Mebelchi Bro yorlig'i emas"; setTimeout(tick,1200);
   }
   document.getElementById('scanBtn').onclick=start; document.getElementById('scanX').onclick=stop;
+})();
+</script>
+<script>
+// Telegram ichki brauzeri (iPhone) pastga yoki yonga surishni "oynani yopish" deb tushunadi.
+// 3D maydonda barmoq harakatini sahifaning o'zi ushlab qoladi.
+(function(){const keep=e=>{const t=e.target; if(!(t instanceof Element)) return; if(t.closest('#v,#cube,#dock,#top')||t===document.body||t===document.documentElement) e.preventDefault()};
+  document.addEventListener('touchmove',keep,{passive:false});
+  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+  let sx=0; document.addEventListener('touchstart',e=>{const x=e.touches[0].clientX; if(x<24||x>innerWidth-24){ if(e.target.closest&&e.target.closest('#v')) e.preventDefault()}},{passive:false});
 })();
 </script>
 <script type="module">
