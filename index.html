@@ -292,11 +292,11 @@ const ALL=[...M.parts,...M.extra].sort((a,b)=>a.id.localeCompare(b.id,undefined,
 const furn=M.furn||[];
 $('t').textContent=M.nom; $('s').textContent=ALL.length+' detal';
 // ---- sahna
-const W=$('v'), R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); W.appendChild(R.domElement);
+const W=$('v'), MOB=matchMedia('(pointer:coarse)').matches, R=new THREE.WebGLRenderer({antialias:!MOB||devicePixelRatio<2,powerPreference:MOB?'low-power':'default'}); R.setPixelRatio(Math.min(devicePixelRatio,MOB?1.5:2)); W.appendChild(R.domElement);
 const S=new THREE.Scene(); S.background=new THREE.Color(0xdbe3e8);
 const C=new THREE.PerspectiveCamera(40,1,10,100000), O=new OrbitControls(C,R.domElement); O.enableDamping=true;
 S.add(new THREE.HemisphereLight(0xffffff,0x8899aa,1.1)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(3000,5000,4000); S.add(dl);
-R.shadowMap.enabled=true; dl.castShadow=true; dl.shadow.mapSize.set(2048,2048); Object.assign(dl.shadow.camera,{left:-2500,right:2500,top:2500,bottom:-2500,near:10,far:20000});
+R.shadowMap.enabled=true; dl.castShadow=true; dl.shadow.mapSize.set(MOB?1024:2048,MOB?1024:2048); Object.assign(dl.shadow.camera,{left:-2500,right:2500,top:2500,bottom:-2500,near:10,far:20000});
 const root=new THREE.Group(); S.add(root);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(30000,30000),new THREE.MeshStandardMaterial({color:0xefe6d6,roughness:1})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; floor.visible=false; S.add(floor);
 const isF=p=>/fasad/i.test(p.nom), isH=p=>/ХДФ|HDF/.test(p.mat||'');
@@ -353,13 +353,18 @@ function drawHoles(){
   const L0=xray?ALL.filter(p=>p.holes&&p.holes.length&&(!iso||p.id===sel)&&!(hideF&&isF(p)&&p.id!==sel)):ALL.filter(p=>p.id===sel&&p.holes);
   for(const p of L0) holesOf(p,p.id===sel);
 }
+const HG={}, MC={};
+const gCyl=(r,L)=>{const k='c'+r.toFixed(1)+'_'+L.toFixed(1); return HG[k]||(HG[k]=new THREE.CylinderGeometry(r,r,L,12))};
+const gRing=r=>{const k='r'+r.toFixed(1); return HG[k]||(HG[k]=new THREE.RingGeometry(r,r+1.5,16))};
+const mHole=me=>MC['h'+me]||(MC['h'+me]=new THREE.MeshBasicMaterial({color:me?0x2f8cff:0x7fb2f0,depthTest:false,transparent:true,opacity:me?.95:.6}));
+const mRing=me=>MC['r'+me]||(MC['r'+me]=new THREE.MeshBasicMaterial({color:me?0x0b4fb3:0x4a7fc0,depthTest:false,side:THREE.DoubleSide,transparent:true,opacity:me?1:.6}));
 function holesOf(p,me){
   const up=new THREE.Vector3(0,1,0);
   for(const h of p.holes){const [x,y,z,r,d,dx,dy,dz]=h; const L=Math.max(d,2);
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(r,1.5),Math.max(r,1.5),L,16),new THREE.MeshBasicMaterial({color:me?0x2f8cff:0x7fb2f0,depthTest:false,transparent:true,opacity:me?.95:.6}));
+    const m=new THREE.Mesh(gCyl(Math.max(r,1.5),L),mHole(me));
     const dir=new THREE.Vector3(dx,dy,dz); if(dir.lengthSq()<.5) dir.set(0,1,0); dir.normalize();
     m.quaternion.setFromUnitVectors(up,dir); m.position.set(x+dx*L/2,y+dy*L/2,z+dz*L/2); m.renderOrder=10; selHoles.add(m);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(Math.max(r,1.5),Math.max(r,1.5)+1.5,20),new THREE.MeshBasicMaterial({color:me?0x0b4fb3:0x4a7fc0,depthTest:false,side:THREE.DoubleSide,transparent:true,opacity:me?1:.6}));
+    const ring=new THREE.Mesh(gRing(Math.max(r,1.5)),mRing(me));
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir); ring.position.set(x,y,z); ring.renderOrder=11; selHoles.add(ring)}
 }
 function show(id){
@@ -625,7 +630,7 @@ $('rtK').onclick=()=>{$('bX').click(); $('rtK').classList.toggle('on',xray)};
 $('rtO').onclick=()=>{if(ruler){ruler.o=!ruler.o; $('rtO').classList.toggle('on',ruler.o)}};
 $('rtX').onclick=()=>rulerOff();
 // ---- KO'RINISH KUBI
-const CR=new THREE.WebGLRenderer({antialias:true,alpha:true}); CR.setPixelRatio(Math.min(devicePixelRatio,2)); CR.setSize(84,84); $('cube').appendChild(CR.domElement);
+const CR={domElement:$('cube')};
 const CS=new THREE.Scene(), CC=new THREE.OrthographicCamera(-1.75,1.75,1.75,-1.75,0.1,10);
 const faceTex=t=>{const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle='#f6f8fb'; g.fillRect(0,0,128,128); g.strokeStyle='#8f9cab'; g.lineWidth=5; g.strokeRect(3,3,122,122); g.fillStyle='#2b3440'; g.font='bold 28px system-ui,Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,66); const tx=new THREE.CanvasTexture(c); tx.colorSpace=THREE.SRGBColorSpace; return tx};
 const CFN=["O'NG","CHAP","TEPA","PAST","OLD","ORQA"], CFD=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -634,7 +639,10 @@ CS.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.01
 CR.domElement.addEventListener('click',e=>{const r=CR.domElement.getBoundingClientRect(), v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1), rc=new THREE.Raycaster(); rc.setFromCamera(v,CC);
   const h=rc.intersectObject(vcube)[0]; if(!h) return; const f=CFD[h.face.materialIndex], d=C.position.distanceTo(O.target);
   C.position.set(O.target.x+f[0]*d, O.target.y+f[1]*d, O.target.z+f[2]*d+(f[1]?d*0.002:0)); O.update()});
-function cubeRender(){const dir=new THREE.Vector3().subVectors(C.position,O.target).normalize(); CC.position.copy(dir).multiplyScalar(4); CC.up.copy(C.up); CC.lookAt(0,0,0); CR.render(CS,CC)}
+function cubeRender(){const dir=new THREE.Vector3().subVectors(C.position,O.target).normalize(); CC.position.copy(dir).multiplyScalar(4); CC.up.copy(C.up); CC.lookAt(0,0,0);
+  const r=$('cube').getBoundingClientRect(); if(!r.width) return; const y=innerHeight-r.bottom, ac=R.autoClear, tm=R.toneMapping, sh=R.shadowMap.enabled;
+  R.toneMapping=THREE.NoToneMapping; R.autoClear=false; R.setScissorTest(true); R.setScissor(r.left,y,r.width,r.height); R.setViewport(r.left,y,r.width,r.height); R.clearDepth(); R.render(CS,CC);
+  R.setScissorTest(false); R.setViewport(0,0,innerWidth,innerHeight); R.autoClear=ac; R.toneMapping=tm}
 // ---- REALISTIK KO'RINISH (xona yorug'ligi, yumshoq soya, ACES)
 let real=false, envT=null;
 function setReal(on){ real=on; if(on&&!envT){const pm=new THREE.PMREMGenerator(R); envT=pm.fromScene(new RoomEnvironment(),0.04).texture}
@@ -658,9 +666,13 @@ async function ar(){ $('arv').style.display='block'; $('arMsg').textContent="Tay
     $('arv').querySelector('model-viewer')?.remove();
     const mv=document.createElement('model-viewer'); mv.setAttribute('src',url); mv.setAttribute('ar',''); mv.setAttribute('ar-modes','webxr scene-viewer quick-look'); mv.setAttribute('camera-controls',''); mv.setAttribute('shadow-intensity','1'); mv.setAttribute('ar-scale','fixed');
     mv.innerHTML='<button slot="ar-button" class="arb">📱 Xonaga qo\'yish</button>'; $('arv').appendChild(mv);
-    $('arMsg').textContent="Haqiqiy o'lchamda (1:1). Telefonda \"Xonaga qo'yish\" ni bosing va kamerani polga qarating. Kompyuterda faqat 3D ko'rinadi.";
+    await mv.updateComplete; await new Promise(r=>{mv.addEventListener('load',r,{once:true}); setTimeout(r,4000)});
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), inapp=/Telegram|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent)||(ios&&!/Safari\//.test(navigator.userAgent));
+    $('arMsg').textContent=mv.canActivateAR?"Haqiqiy o'lchamda (1:1). \"Xonaga qo'yish\" ni bosing va kamerani polga qarating."
+      :(ios?"Bu oynada AR ishlamaydi (Telegram ichki brauzeri). Tepadagi ⋯ ni bosing, \"Safari da ochish\" ni tanlang, keyin ⋯ Menyu > AR ni qayta bosing."
+        :"Bu brauzerda AR yo'q. Telefonda Chrome (Android) yoki Safari (iPhone) da oching. "+(inapp?"Tepadagi ⋯ > brauzerda ochish.":""));
   }catch(e){ $('arMsg').textContent="AR tayyorlanmadi: "+e.message }}
-$('arX').onclick=()=>{$('arv').style.display='none'};
+$('arX').onclick=()=>{$('arv').style.display='none'; const mv=$('arv').querySelector('model-viewer'); if(mv){URL.revokeObjectURL(mv.getAttribute('src')); mv.remove()}};
 // ---- BIRIKTIRILGAN FAYLLAR (model kaliti bilan shifrlangan)
 async function getFile(f){ const r=await fetch(f.f,{cache:'no-store'}); const buf=new Uint8Array(await r.arrayBuffer());
   const k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']); const pl=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12));
