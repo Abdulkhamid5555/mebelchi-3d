@@ -392,7 +392,7 @@ window.showPart=id=>{ if($('dr').style.display==='block'){openDr(id);return} sho
 window.extPart=(code,pos)=>{ code=code.toUpperCase(); const n=x=>String(x||'').replace(/^0+/,'');
   if(!M.buyurtma||M.buyurtma!==code) return false;
   const ps=M.parts.filter(p=>n(p.pos)===n(pos)); if(!ps.length) return false;
-  const i=(window._extI=(window._extK===code+pos?(window._extI||0)+1:0))%ps.length; window._extK=code+pos;
+  const i=(window._extI=(window._extK===code+n(pos)?(window._extI||0)+1:0))%ps.length; window._extK=code+n(pos);
   window.showPart(ps[i].id); return true };
 // ---- bosish (tanlash yoki chizg'ich)
 const ray=new THREE.Raycaster(), mv=new THREE.Vector2(); let down=[0,0];
