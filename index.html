@@ -76,6 +76,33 @@
   #rulerTip{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#1f2937;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;z-index:6;display:none}
   .lbl{position:fixed;background:#1f2937;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;white-space:nowrap}
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;z-index:1}
+  #dr{position:fixed;inset:0;background:#eef0f3;z-index:9;display:none}
+  #drS{position:absolute;left:0;top:0;bottom:0;right:360px;overflow:hidden;touch-action:none;cursor:grab}
+  #drS svg{width:100%;height:100%;display:block}
+  #drP{position:absolute;right:0;top:0;bottom:0;width:360px;background:#fff;box-shadow:-2px 0 12px rgba(0,0,0,.1);display:flex;flex-direction:column;font-size:13px}
+  #drP .hd{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid #eef}
+  #drP .hd .tt{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #drP .hd .nn{font-size:12px;color:#778}
+  #drP .sq{border:1px solid #d8dee6;background:#fff;border-radius:9px;min-width:34px;height:34px;font-size:15px;padding:0 8px}
+  #drP .sq.on{background:#ff8a1f;color:#fff;border-color:#ff8a1f}
+  #drP .tb2{display:flex;gap:6px;padding:8px;align-items:center;border-bottom:1px solid #eef}
+  #drP .seg{display:flex;border:1px solid #d8dee6;border-radius:9px;overflow:hidden} #drP .seg button{border:0;background:#fff;padding:7px 10px;font-size:13px} #drP .seg button.on{background:#ff8a1f;color:#fff}
+  #drP .bd2{flex:1;overflow:auto}
+  #drP .chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+  #drP .chip{border:1px solid #d8dee6;border-radius:16px;padding:4px 10px;background:#fff;font-size:12px;cursor:pointer} #drP .chip.on{border-color:#2f6feb;background:#eaf1ff}
+  #drP .chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  #drP .sec{padding:6px 10px;color:#778;font-size:11px;text-transform:uppercase;border-top:1px solid #eef}
+  #drP .kr{padding:0 10px 8px;display:flex;gap:8px;align-items:center} #drP .kr span.l{width:22px;height:5px;border-radius:3px;background:#ff8a1f;display:inline-block}
+  #drP .hint{padding:6px 10px;font-size:11.5px;color:#778}
+  #drP .gh{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#f6f8fb;border-top:1px solid #e6ebf1;cursor:pointer;font-weight:700}
+  #drP .gh small{font-weight:400;color:#778} #drP .gh .tg{font-size:11px;background:#e9edf2;border-radius:5px;padding:1px 6px;font-weight:600}
+  #drP .hr{display:flex;justify-content:space-between;padding:5px 10px 5px 18px;border-top:1px solid #f1f3f6;cursor:pointer;color:#445} #drP .hr.on{background:#fff4e8}
+  #drP .hr b{color:#99a;font-weight:600;margin-right:2px}
+  #drP .ft{display:flex;gap:6px;padding:8px;border-top:1px solid #eef;flex-wrap:wrap}
+  #drP .back{flex:1;background:#ff8a1f;color:#fff;border:0;border-radius:10px;padding:10px;font-weight:700}
+  #drKr{position:absolute;left:10px;top:10px;z-index:2}
+  @media (max-width:760px){#drS{right:0;bottom:46%} #drP{left:0;width:auto;top:54%}}
+  @media print{body.drp > *:not(#dr){display:none!important} body.drp #dr{display:block!important;position:static} body.drp #drS{position:static;height:180mm} body.drp #drP{position:static;width:auto;box-shadow:none} body.drp .tb2,body.drp .ft,body.drp .hd button,body.drp #drKr,body.drp .hint{display:none!important}}
   #help{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
   #help div{background:#fff;border-radius:12px;padding:16px;max-width:460px;font-size:14px;line-height:1.45}
   #scanBtn{position:fixed;right:12px;bottom:14px;z-index:5;border:0;border-radius:28px;padding:13px 17px;background:#1f6feb;color:#fff;font-size:15px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.3)}
@@ -112,6 +139,11 @@
   <div class="tb"><button id="aHol" title="Prisadka (teshiklar)">◎<span class="bd" id="hCnt">0</span></button><button id="aIso" title="Alohida">⬚</button><button id="aZoom" title="Yaqinlashtir">⊕</button><button id="aFas" title="Fasadlarni yashirish">Ф</button><button id="aDone" title="Kesildi">✓</button></div>
   <div class="det"><div class="n" id="cn"></div><table id="ct"></table></div></div>
 <div id="spec"></div>
+<div id="dr"><div id="drS"></div><button class="ib" id="drKr">▬ Kromka</button>
+  <div id="drP"><div class="hd"><button class="sq" id="drPrev">‹</button><div class="tt" id="drT"></div><span class="nn" id="drN"></span><button class="sq" id="drNext">›</button><button class="sq" id="drScan" title="Birkani skanerlash">⌗</button><button class="sq" id="drX" title="Yopish">✕</button></div>
+  <div class="tb2"><div class="seg"><button id="drM0" class="on">Bazadan</button><button id="drM1">Zanjir</button></div><button class="sq" id="drC" title="Bazaviy burchak (o'lchamlar shundan)">⌞0</button><span style="flex:1"></span><button class="sq" id="drZi">+</button><button class="sq" id="drZo">−</button><button class="sq" id="drZf" title="Sig'dirish">⊞</button></div>
+  <div class="bd2" id="drB"></div>
+  <div class="ft"><button class="sq" id="drXl">⬇ Excel</button><button class="sq" id="drPr">🖨 Chop / PDF</button><button class="back" id="drBack">← 3D ga qaytish</button></div></div></div>
 <div id="asm"><select id="asC" title="Korpus"></select><button class="ib" id="asP">◀</button><button class="ib" id="asPlay">▶</button><button class="ib" id="asN">▶|</button><input type="range" id="asR" min="0" value="0"><span class="t" id="asT"></span><button class="ib" id="asX">✕</button></div>
 <div id="asmP"></div><div class="albl" id="albl"></div>
 <div id="rulerTip">Chizg'ich: 1-nuqtani bosing</div>
@@ -265,7 +297,7 @@ function show(id){
 function focus(id,close){const o=meshes.find(o=>o.userData.id===id); if(!o) return;
   const b=new THREE.Box3().setFromObject(o), c=b.getCenter(new THREE.Vector3()), d=Math.max(700,b.getSize(new THREE.Vector3()).length()*(close?1.7:2.8));
   O.target.copy(c); C.position.set(c.x+d*.45,c.y+d*.4,c.z+d*.8)}
-window.showPart=id=>{show(id); focus(id)};
+window.showPart=id=>{ if($('dr').style.display==='block'){openDr(id);return} show(id); focus(id)};
 // ---- bosish (tanlash yoki chizg'ich)
 const ray=new THREE.Raycaster(), mv=new THREE.Vector2(); let down=[0,0];
 let ruler=null; const rl=new THREE.Group(); S.add(rl); const lbls=[];
@@ -294,7 +326,7 @@ $('bM').onclick=()=>{$('menu').style.display=$('menu').style.display==='block'?'
 $('aIso').onclick=()=>{iso=!iso;paint();drawHoles();card(ALL.find(x=>x.id===sel));if(iso)focus(sel,true)};
 $('aZoom').onclick=()=>focus(sel,true);
 $('aInfo').onclick=()=>$('card').classList.toggle('open');
-$('aHol').onclick=()=>{holesOn=!holesOn;drawHoles();card(ALL.find(x=>x.id===sel))};
+$('aHol').onclick=()=>openDr(sel);
 $('aFas').onclick=()=>{hideF=!hideF;$('mF').textContent=hideF?"▣ Fasadlarni ko'rsatish":'▢ Fasadlarni yashirish';paint();drawHoles();card(ALL.find(x=>x.id===sel))};
 $('aDone').onclick=()=>{done.has(sel)?done.delete(sel):done.add(sel);saveDone();card(ALL.find(x=>x.id===sel));renderList();paint()};
 $('aClose').onclick=()=>show(null);
@@ -418,6 +450,113 @@ $('asR').oninput=e=>asmSet(+e.target.value,true); $('asP').onclick=()=>asmSet(as
 $('asPlay').onclick=()=>{ if(asmT){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} if(asmN>=A.list.length)asmSet(0,true);
   $('asPlay').textContent='❚❚'; asmSet(asmN+1); asmT=setInterval(()=>{ if(asmN>=A.list.length){clearInterval(asmT);asmT=null;$('asPlay').textContent='▶';return} asmSet(asmN+1)},1500)};
 $('asX').onclick=stopAsm;
+// ---- PRISADKA CHIZMASI (detal 2D, teshiklar o'lchami bilan)
+const DRL=ALL.filter(p=>p.box);
+let D=null, drMode=0, drCorner=0, drZoom=1, drPan=[0,0], drGrp=null, drHole=null, drKrOn=true;
+const GC=['#2f6feb','#e8432f','#18a058','#a35bd6','#d98a00','#0aa3a3','#c2185b'];
+function drData(p){
+  const b=p.box, lo=[b[0],b[2],b[4]], hi=[b[1],b[3],b[5]], d=[0,1,2].map(i=>hi[i]-lo[i]);
+  const k=[0,1,2].reduce((a,i)=>d[i]<d[a]?i:a,0), pl=[0,1,2].filter(i=>i!==k);
+  const vv=d[pl[0]]>=d[pl[1]]?pl[0]:pl[1], hh=pl[0]===vv?pl[1]:pl[0], W=d[hh], H=d[vv];
+  const holes=(p.holes||[]).map((h,i)=>{const pos=[h[0],h[1],h[2]], dir=[h[5],h[6],h[7]];
+    let X=pos[hh]-lo[hh], Y=pos[vv]-lo[vv], face;
+    if(Math.abs(dir[k])>.7) face=(pos[k]>(lo[k]+hi[k])/2)?'A':'B';
+    else face='Torets';
+    const fn=h[8]!==undefined&&M.fn?fz(M.fn[h[8]]):'';
+    return {i,X,Y,D:+(2*h[3]).toFixed(1),dep:+(+h[4]).toFixed(1),face,fn,dir:[dir[hh],dir[vv]]}});
+  const G={}; for(const h of holes){const key='Ø'+h.D+'×'+h.dep+'|'+h.face+'|'+h.fn; (G[key]=G[key]||[]).push(h)}
+  const groups=Object.entries(G).sort((a,b)=>b[1][0].D-a[1][0].D).map(([key,hs],gi)=>({key,hs,col:GC[gi%GC.length],D:hs[0].D,dep:hs[0].dep,face:hs[0].face,fn:hs[0].fn}));
+  // kromka tomonlari: 0 past, 1 o'ng, 2 tepa, 3 chap
+  const kr=new Set((p.km||[]).map(m=>{const X=m[hh]-lo[hh], Y=m[vv]-lo[vv]; const ds=[Y,W-X,H-Y,X]; return ds.indexOf(Math.min(...ds))}));
+  return {p,W,H,holes,groups,kr};
+}
+function cx(X){return drCorner===1||drCorner===2?D.W-X:X} function cy(Y){return drCorner>=2?D.H-Y:Y}
+const r1=v=>Math.round(v*10)/10;
+function openDr(id){const p=ALL.find(x=>x.id===id)||DRL[0]; if(!p||!p.box) return;
+  D=drData(p); drGrp=null; drHole=null; drZoom=1; drPan=[0,0]; $('dr').style.display='block'; renderDr()}
+function closeDr(){$('dr').style.display='none'; D=null}
+function vis(){return D.groups.filter(g=>!drGrp||g.key===drGrp)}
+function renderDr(){
+  const p=D.p, n=DRL.indexOf(p);
+  $('drT').textContent=p.id+' '+p.nom; $('drN').textContent=(n+1)+'/'+DRL.length;
+  $('drM0').classList.toggle('on',drMode===0); $('drM1').classList.toggle('on',drMode===1); $('drC').textContent=['⌞','⌟','⌝','⌜'][drCorner]+'0'; $('drKr').classList.toggle('on',drKrOn);
+  let h='<div class="chips">'+(D.groups.length?D.groups.map(g=>'<span class="chip'+(drGrp===g.key?' on':'')+'" data-g="'+g.key+'"><i style="background:'+g.col+'"></i>'+g.hs.length+'× Ø'+g.D+'×'+g.dep+' <small>'+(g.face==='Torets'?'Torets':'Plast '+g.face)+'</small></span>').join(''):'<span style="color:#889">Bu detalda teshik yo\'q</span>')+'</div>';
+  h+='<div class="sec">Kromka</div><div class="kr">'+(D.kr.size?'<span class="l"></span>'+(p.kmat||'Kromka')+' <span style="color:#889">· '+(p.kromka||'')+'</span>':'<span style="color:#889">yo\'q</span>')+'</div>';
+  h+='<div class="sec">O\'lcham</div><div class="kr">'+r1(D.W)+' × '+r1(D.H)+' × '+p.t+' · '+(p.mat||'')+'</div>';
+  if(D.groups.length) h+='<div class="hint">Teshik guruhini bosing: faqat o\'sha turdagi o\'lchamlar qoladi. ⌞0 tugmasi bilan bazaviy burchakni boshqa burchakka o\'tkazing.</div>';
+  let c=0; for(const g of D.groups){ h+='<div class="gh" data-g="'+g.key+'"><i style="width:9px;height:9px;border-radius:50%;background:'+g.col+'"></i>Ø'+g.D+'×'+g.dep+' <span class="tg">'+(g.face==='Torets'?'Torets':'Plast '+g.face)+'</span><small>'+(g.fn||'')+'</small><span style="flex:1"></span>'+g.hs.length+'</div>';
+    for(const x of g.hs){c++; h+='<div class="hr'+(drHole===x.i?' on':'')+'" data-h="'+x.i+'"><span>'+c+'</span><span><b>X</b> '+r1(cx(x.X))+' &nbsp;<b>Y</b> '+r1(cy(x.Y))+'</span></div>'} }
+  $('drB').innerHTML=h; drawSvg();
+}
+function drawSvg(){
+  const box=$('drS').getBoundingClientRect(), VW=box.width||600, VH=box.height||600, W=D.W, H=D.H;
+  const s=Math.min((VW-230)/W,(VH-170)/H)*drZoom, ox=(VW-W*s)/2+drPan[0]+30, oy=(VH+H*s)/2+drPan[1]-10;
+  const P=(X,Y)=>[ox+X*s, oy-Y*s];   // X o'ngga, Y tepaga
+  const fs=13, out=[]; const t=(x,y,str,o)=>out.push('<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+((o&&o.fs)||fs)+'" fill="'+((o&&o.c)||'#333')+'"'+(o&&o.rot?' transform="rotate(-90 '+x.toFixed(1)+' '+y.toFixed(1)+')"':'')+(o&&o.a?' text-anchor="'+o.a+'"':'')+'>'+str+'</text>');
+  const ln=(a,b,c,w,da)=>out.push('<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+(c||'#999')+'" stroke-width="'+(w||1)+'"'+(da?' stroke-dasharray="'+da+'"':'')+'/>');
+  const [x0,y0]=P(0,0), [x1,y1]=P(W,H);
+  out.push('<rect x="'+x0+'" y="'+y1+'" width="'+(x1-x0)+'" height="'+(y0-y1)+'" fill="#f7f8fa" stroke="#444" stroke-width="1.4"/>');
+  if(drKrOn){const sd=[[P(0,0),P(W,0)],[P(W,0),P(W,H)],[P(W,H),P(0,H)],[P(0,H),P(0,0)]]; for(const k of D.kr) ln(sd[k][0],sd[k][1],'#ff8a1f',5)}
+  // umumiy o'lchamlar: tepada eni, o'ngda bo'yi
+  ln([x0,y1-28],[x1,y1-28],'#e08a2c'); ln([x0,y1-34],[x0,y1-4],'#e08a2c'); ln([x1,y1-34],[x1,y1-4],'#e08a2c'); t((x0+x1)/2,y1-34,r1(W),{a:'middle',fs:16,c:'#222'});
+  ln([x1+60,y0],[x1+60,y1],'#e08a2c'); ln([x1+4,y0],[x1+66,y0],'#e08a2c'); ln([x1+4,y1],[x1+66,y1],'#e08a2c'); t(x1+80,(y0+y1)/2,r1(H),{rot:1,a:'middle',fs:16,c:'#222'});
+  // bazaviy burchak belgisi
+  const cc=[[0,0],[W,0],[W,H],[0,H]][drCorner], cp=P(cc[0],cc[1]); out.push('<circle cx="'+cp[0]+'" cy="'+cp[1]+'" r="6" fill="#ff8a1f"/>'); t(cp[0]+(drCorner===1||drCorner===2?8:-18),cp[1]+(drCorner>=2?-8:18),'0',{c:'#ff8a1f',fs:14});
+  const G=vis(), HS=G.flatMap(g=>g.hs.map(h=>({...h,col:g.col})));
+  // teshiklar
+  for(const g of D.groups){const on=!drGrp||g.key===drGrp;
+    for(const h of g.hs){const [px,py]=P(h.X,h.Y), r=Math.max(3,h.D/2*s), sel=drHole===h.i;
+      if(h.face==='Torets'){ const L=Math.max(6,h.dep*s), dx=h.dir[0], dy=-h.dir[1];
+        out.push('<rect x="'+(px-r+(dx>0?0:dx<0?-L+r*2:0)).toFixed(1)+'" y="'+(py-r+(dy>0?0:dy<0?-L+r*2:0)).toFixed(1)+'" width="'+(Math.abs(dx)>.5?L:r*2).toFixed(1)+'" height="'+(Math.abs(dy)>.5?L:r*2).toFixed(1)+'" fill="none" stroke="'+g.col+'" stroke-width="'+(sel?3:1.5)+'" opacity="'+(on?1:.25)+'"/>') }
+      else out.push('<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+(g.face==='A'?'#fff':'none')+'" stroke="'+g.col+'" stroke-width="'+(sel?3:1.5)+'"'+(g.face==='B'?' stroke-dasharray="3 2"':'')+' opacity="'+(on?1:.25)+'" data-h="'+h.i+'"/>');
+    }
+    if(on&&g.hs.length){const f=g.hs[0], [px,py]=P(f.X,f.Y); t(px+12,py-8,g.hs.length+' ta Ø'+g.D+'×'+g.dep,{c:g.col,fs:12})}
+  }
+  // o'lcham zanjirlari: chapda Y, pastda X
+  const xs=[...new Set(HS.map(h=>r1(cx(h.X))))].sort((a,b)=>a-b), ys=[...new Set(HS.map(h=>r1(cy(h.Y))))].sort((a,b)=>a-b);
+  function chain(vals,len){const all=[0,...vals.filter(v=>v>0.05&&v<len-0.05),len]; return all}
+  if(HS.length){
+    const Y=chain(ys,H), X=chain(xs,W);
+    // Y: chap tomonda
+    const colx=x0-40; ln([colx,y0],[colx,y1],'#bbb');
+    let last=1e9; const ly=Y.map(v=>{const yy=cy(v)===v?v:v; return v}).map(v=>{const yy=P(0,drCorner>=2?H-v:v)[1]; return yy}).map((yy,i)=>yy);
+    const ord=Y.map((v,i)=>({v,y:ly[i]})).sort((a,b)=>b.y-a.y); let prev=1e9;
+    for(const o of ord){ let yy=Math.min(o.y+4,prev-13); prev=yy; ln([colx-4,o.y],[colx+4,o.y],'#888'); }
+    prev=1e9; for(let i=0;i<ord.length;i++){const o=ord[i]; let yy=Math.min(o.y+4,prev-13); prev=yy;
+      const lab=drMode===0?o.v:(i>0?r1(o.v-ord[i-1].v):0); t(colx-8,yy,lab,{a:'end'});
+      for(const h of HS) if(Math.abs(r1(cy(h.Y))-o.v)<.05){const [px]=P(h.X,h.Y); ln([colx,o.y],[px,o.y],'#c9d3df',1,'2 3'); break}}
+    // X: pastda
+    const rowy=y0+40; ln([x0,rowy],[x1,rowy],'#bbb');
+    const ordx=X.map(v=>({v,x:P(drCorner===1||drCorner===2?W-v:v,0)[0]})).sort((a,b)=>a.x-b.x); prev=-1e9;
+    for(let i=0;i<ordx.length;i++){const o=ordx[i]; let xx=Math.max(o.x-4,prev+13); prev=xx; ln([o.x,rowy-4],[o.x,rowy+4],'#888');
+      const lab=drMode===0?o.v:(i>0?r1(Math.abs(o.v-ordx[i-1].v)):0); t(xx+4,rowy+10,lab,{rot:1,a:'end'});
+      for(const h of HS) if(Math.abs(r1(cx(h.X))-o.v)<.05){const [,py]=P(h.X,h.Y); ln([o.x,rowy],[o.x,py],'#c9d3df',1,'2 3'); break}}
+  }
+  $('drS').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" font-family="system-ui,Segoe UI,Arial">'+out.join('')+'</svg>';
+}
+$('drB').onclick=e=>{const g=e.target.closest('[data-g]'), r=e.target.closest('[data-h]');
+  if(r){drHole=+r.dataset.h===drHole?null:+r.dataset.h; renderDr(); return}
+  if(g){drGrp=drGrp===g.dataset.g?null:g.dataset.g; renderDr()}};
+$('drS').onclick=e=>{const c=e.target.closest('[data-h]'); if(c){drHole=+c.dataset.h; renderDr()}};
+$('drM0').onclick=()=>{drMode=0;renderDr()}; $('drM1').onclick=()=>{drMode=1;renderDr()};
+$('drC').onclick=()=>{drCorner=(drCorner+1)%4;renderDr()};
+$('drZi').onclick=()=>{drZoom*=1.25;drawSvg()}; $('drZo').onclick=()=>{drZoom/=1.25;drawSvg()}; $('drZf').onclick=()=>{drZoom=1;drPan=[0,0];drawSvg()};
+$('drKr').onclick=()=>{drKrOn=!drKrOn;renderDr()};
+$('drPrev').onclick=()=>{const n=DRL.indexOf(D.p); openDr(DRL[(n-1+DRL.length)%DRL.length].id)};
+$('drNext').onclick=()=>{const n=DRL.indexOf(D.p); openDr(DRL[(n+1)%DRL.length].id)};
+$('drX').onclick=closeDr; $('drBack').onclick=()=>{const id=D.p.id; closeDr(); show(id); focus(id)};
+$('drScan').onclick=()=>$('scanBtn').click();
+$('drPr').onclick=()=>{document.body.classList.add('drp'); setTimeout(()=>{window.print(); document.body.classList.remove('drp')},50)};
+$('drXl').onclick=()=>{const p=D.p; let rows=[['Detal',p.id,p.nom],['O\'lcham',r1(D.W)+' x '+r1(D.H)+' x '+p.t,p.mat||''],['Kromka',p.kromka||'',p.kmat||''],[],['№','Diametr','Chuqurlik','Tomon','Furnitura','X','Y']];
+  let c=0; for(const g of D.groups) for(const h of g.hs){c++; rows.push([c,g.D,g.dep,g.face==='Torets'?'Torets':'Plast '+g.face,g.fn,r1(cx(h.X)),r1(cy(h.Y))])}
+  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='prisadka-'+p.id+'.csv'; a.click()};
+// sudrash va g'ildirak bilan zoom
+{let dr=null; $('drS').addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY,drPan[0],drPan[1]]});
+ addEventListener('pointermove',e=>{if(!dr||!D) return; drPan=[dr[2]+e.clientX-dr[0],dr[3]+e.clientY-dr[1]]; drawSvg()});
+ addEventListener('pointerup',()=>dr=null);
+ $('drS').addEventListener('wheel',e=>{e.preventDefault(); drZoom*=e.deltaY<0?1.12:1/1.12; drawSvg()},{passive:false});
+ addEventListener('resize',()=>{if(D) drawSvg()})}
 // ---- tsikl
 function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()} addEventListener('resize',rs); rs();
 show(sel); if(sel) focus(sel);
