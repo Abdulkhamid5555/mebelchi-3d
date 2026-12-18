@@ -23,6 +23,12 @@
   #list{position:fixed;right:10px;top:150px;bottom:10px;width:250px;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-size:12px;display:none;z-index:3}
   #list div{padding:5px 8px;border-bottom:1px solid #eef;cursor:pointer}
   #list div:hover{background:#f3f6fa}
+  #scanBtn{position:fixed;right:12px;bottom:14px;z-index:4;border:0;border-radius:28px;padding:14px 18px;background:#1f6feb;color:#fff;font-size:16px;font-weight:600;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+  #scan{position:fixed;inset:0;background:#000;z-index:10;display:none}
+  #scan video{width:100%;height:100%;object-fit:cover}
+  #scan .frame{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+  #scan .msg{position:absolute;left:0;right:0;top:18px;text-align:center;color:#fff;font-size:15px}
+  #scan .x{position:absolute;right:14px;bottom:18px;border:0;border-radius:24px;padding:12px 18px;font-size:15px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -33,6 +39,45 @@
 <div id="list"></div>
 <div id="card"><div class="id" id="cid"></div><div class="n" id="cn"></div><table id="ct"></table></div>
 <div id="err"></div>
+<button id="scanBtn">📷 Skaner</button>
+<div id="scan"><video id="vid" playsinline muted></video><div class="frame"></div><div class="msg" id="smsg">Detal yorlig'idagi QR ni ramkaga to'g'rilang</div><button class="x" id="scanX">Yopish</button></div>
+<script>
+// Skaner: kamera bilan yorliq QR -> shu modelda bo'lsa detal ajratiladi, boshqa model bo'lsa bot orqali ochiladi
+(function(){
+  const box=document.getElementById('scan'), v=document.getElementById('vid'), msg=document.getElementById('smsg');
+  let stream=null, det=null, cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true}), busy=false;
+  function loadJsQR(){return new Promise((ok,no)=>{if(window.jsQR)return ok();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+  async function start(){
+    box.style.display='block'; msg.textContent="Detal yorlig'idagi QR ni ramkaga to'g'rilang";
+    try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); }
+    catch(e){ msg.textContent="Kameraga ruxsat berilmadi. Brauzer sozlamasida kamerani yoqing."; return }
+    v.srcObject=stream; await v.play();
+    if('BarcodeDetector' in window){ try{ det=new BarcodeDetector({formats:['qr_code']}) }catch(e){det=null} }
+    if(!det){ try{ await loadJsQR() }catch(e){ msg.textContent="Skaner yuklanmadi, internetni tekshiring."; return } }
+    busy=true; tick();
+  }
+  function stop(){ busy=false; if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null} box.style.display='none' }
+  async function tick(){
+    if(!busy) return;
+    let txt=null;
+    try{
+      if(det){ const r=await det.detect(v); if(r.length) txt=r[0].rawValue }
+      else if(v.videoWidth){ const w=480, h=Math.round(v.videoHeight*w/v.videoWidth); cv.width=w; cv.height=h; cx.drawImage(v,0,0,w,h);
+        const r=jsQR(cx.getImageData(0,0,w,h).data,w,h); if(r) txt=r.data }
+    }catch(e){}
+    if(txt){ handle(txt); return }
+    setTimeout(tick,180);
+  }
+  function handle(t){
+    const m=t.match(/start=([A-Za-z0-9-]+)_([A-Za-z0-9-]+)/) || t.match(/[?&]m=([A-Za-z0-9-]+).*?[?&]d=([A-Za-z0-9-]+)/);
+    const cur=new URLSearchParams(location.search).get('m');
+    if(m && m[1]===cur && window.showPart){ stop(); window.showPart(m[2]); return }
+    if(/^https:\/\/(t\.me\/mebelchi_bro_bot|abdulkhamid5555\.github\.io\/mebelchi-3d)/.test(t)){ stop(); location.href=t; return }
+    msg.textContent="Bu QR Mebelchi Bro yorlig'i emas"; setTimeout(tick,1200);
+  }
+  document.getElementById('scanBtn').onclick=start; document.getElementById('scanX').onclick=stop;
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -41,7 +86,7 @@ const mid=q.get('m'), key=h.get('k'); let sel=q.get('d')||h.get('d');
 const err=m=>{const e=document.getElementById('err');e.style.display='flex';e.textContent=m;document.getElementById('t').textContent='Mebelchi Bro'};
 function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
 async function load(){
-  if(!mid||!key) return err("Havola to'liq emas. QR ni qayta skanerlang.");
+  if(!mid||!key) return err("Mebelchi Bro: detal yorlig'idagi QR ni pastdagi Skaner tugmasi bilan skanerlang.");
   const r=await fetch('m/'+mid+'.bin',{cache:'no-store'}); if(!r.ok) return err('Model topilmadi.');
   const buf=new Uint8Array(await r.arrayBuffer());
   let plain; try{ const k=await crypto.subtle.importKey('raw',b64u(key),'AES-GCM',false,['decrypt']);
@@ -50,6 +95,7 @@ async function load(){
   return JSON.parse(txt);
 }
 const M=await load(); if(M){
+document.getElementById('card').style.bottom='80px';
 document.getElementById('t').textContent=M.nom;
 document.getElementById('s').textContent=(M.parts.length+M.extra.length)+' detal';
 const W=document.getElementById('v'), R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); W.appendChild(R.domElement);
@@ -91,6 +137,7 @@ L.innerHTML=[...M.parts,...M.extra].sort((a,b)=>a.id.localeCompare(b.id)).map(p=
 L.onclick=e=>{const d=e.target.closest('div[data-id]'); if(d){show(d.dataset.id);L.style.display='none'}};
 document.getElementById('bList').onclick=()=>L.style.display=L.style.display==='block'?'none':'block';
 function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()} addEventListener('resize',rs); rs();
+window.showPart=id=>{ if(hideF) {} show(id); history.replaceState(null,'',location.pathname+'?m='+mid+'&d='+id+location.hash) };
 show(sel); (function a(){requestAnimationFrame(a);O.update();R.render(S,C)})();
 }
 </script>
